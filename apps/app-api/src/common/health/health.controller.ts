@@ -10,8 +10,10 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Public } from '../auth/public.decorator.js';
 import { DATABASE_HEALTH, type DatabaseHealth } from './database-health.js';
 
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

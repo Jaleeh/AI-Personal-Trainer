@@ -7,7 +7,7 @@ function createEnv(overrides: Env = {}): Env {
     DATABASE_URL: 'postgresql://app_api:pw@pgbouncer:6432/app',
     OIDC_ISSUER_URL: 'http://localhost:8080/realms/trainer',
     OIDC_JWKS_URL:
-      'http://keycloak:8080/realms/trainer/protocol/openid-connect/certs',
+      'https://keycloak:8443/realms/trainer/protocol/openid-connect/certs',
     OIDC_AUDIENCE: 'trainer-api',
     LOG_LEVEL: 'INFO',
     ...overrides,
@@ -21,7 +21,7 @@ test('reads every setting from the environment', () => {
     databaseUrl: 'postgresql://app_api:pw@pgbouncer:6432/app',
     oidcIssuerUrl: 'http://localhost:8080/realms/trainer',
     oidcJwksUrl:
-      'http://keycloak:8080/realms/trainer/protocol/openid-connect/certs',
+      'https://keycloak:8443/realms/trainer/protocol/openid-connect/certs',
     oidcAudience: 'trainer-api',
     logLevel: 'INFO',
   });
