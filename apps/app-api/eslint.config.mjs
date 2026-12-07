@@ -7,6 +7,10 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Each app has its own tsconfig; editors lint from the repo root.
+    languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } },
+  },
+  {
     // Pure rules files import no framework, ORM, Node.js built-in or shell file.
     files: ['src/**/*.rules.ts'],
     rules: {

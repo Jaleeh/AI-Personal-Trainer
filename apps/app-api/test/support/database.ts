@@ -25,6 +25,7 @@ const ROLES_SCRIPT = fileURLToPath(
   ),
 );
 const APP_API_DIR = fileURLToPath(new URL('../../', import.meta.url));
+const PRISMA_CLI = `${APP_API_DIR}node_modules/.bin/prisma`;
 
 export type TestDatabase = {
   appApiUrl: string;
@@ -32,15 +33,15 @@ export type TestDatabase = {
   stop(): Promise<void>;
 };
 
-export type TestDatabaseOptions = { poolSize?: number };
+type TestDatabaseOptions = { poolSize?: number };
 
 /** Starts Postgres and PgBouncer like Compose does, and applies the migrations as `app_owner`. */
 export async function startDatabase({
   poolSize = 10,
 }: TestDatabaseOptions = {}): Promise<TestDatabase> {
   const network = await new Network().start();
-  const postgres = await startPostgres(network);
-  const pgbouncer = await startPgBouncer(network, poolSize);
+  const [postgres, pgbouncer] = await startContainers(network, poolSize);
+  const stop = () => stopAll({ containers: [pgbouncer, postgres], network });
   const ownerUrl = toUrl({
     user: 'app_owner',
     password: APP_OWNER_PASSWORD,
@@ -48,10 +49,12 @@ export async function startDatabase({
     port: 5432,
   });
 
-  await run('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-    cwd: APP_API_DIR,
-    env: { ...process.env, DATABASE_DIRECT_URL: ownerUrl },
-  });
+  try {
+    await migrate(ownerUrl);
+  } catch (error) {
+    await stop();
+    throw error;
+  }
 
   return {
     ownerUrl,
@@ -61,12 +64,52 @@ export async function startDatabase({
       container: pgbouncer,
       port: PGBOUNCER_PORT,
     }),
-    stop: async () => {
-      await pgbouncer.stop();
-      await postgres.stop();
-      await network.stop();
-    },
+    stop,
   };
+}
+
+async function startContainers(
+  network: StartedNetwork,
+  poolSize: number,
+): Promise<[StartedTestContainer, StartedTestContainer]> {
+  const results = await Promise.allSettled([
+    startPostgres(network),
+    startPgBouncer(network, poolSize),
+  ]);
+  const [postgres, pgbouncer] = results;
+
+  if (postgres.status === 'fulfilled' && pgbouncer.status === 'fulfilled') {
+    return [postgres.value, pgbouncer.value];
+  }
+
+  const started = results.flatMap((result) =>
+    result.status === 'fulfilled' ? [result.value] : [],
+  );
+  const failure = results.find((result) => result.status === 'rejected');
+  await stopAll({ containers: started, network });
+
+  throw failure?.reason;
+}
+
+async function stopAll({
+  containers,
+  network,
+}: {
+  containers: StartedTestContainer[];
+  network: StartedNetwork;
+}): Promise<void> {
+  try {
+    await Promise.all(containers.map((container) => container.stop()));
+  } finally {
+    await network.stop();
+  }
+}
+
+async function migrate(ownerUrl: string): Promise<void> {
+  await run(PRISMA_CLI, ['migrate', 'deploy'], {
+    cwd: APP_API_DIR,
+    env: { ...process.env, DATABASE_DIRECT_URL: ownerUrl },
+  });
 }
 
 function startPostgres(network: StartedNetwork): Promise<StartedTestContainer> {

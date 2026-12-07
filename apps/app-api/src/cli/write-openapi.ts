@@ -46,10 +46,10 @@ async function checkOpenApi(): Promise<void> {
 }
 
 const commands = { write: writeOpenApi, check: checkOpenApi };
-const command = commands[process.argv[2] as keyof typeof commands];
+const commandName = process.argv[2] ?? '';
 
-if (!command) {
+if (!Object.hasOwn(commands, commandName)) {
   throw new Error('Usage: write-openapi <write|check>');
 }
 
-await command();
+await commands[commandName as keyof typeof commands]();

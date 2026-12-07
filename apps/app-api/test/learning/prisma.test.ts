@@ -80,11 +80,3 @@ test('hides other users rows from app_api once a raw SQL migration forces a poli
 
   expect(rows).toEqual([{ id: 1 }]);
 });
-
-test('runs an interactive transaction through PgBouncer in transaction mode', async () => {
-  const rows = await prisma.$transaction(
-    async (tx) => tx.$queryRaw<{ one: number }[]>`select 1 as one`,
-  );
-
-  expect(rows).toEqual([{ one: 1 }]);
-});

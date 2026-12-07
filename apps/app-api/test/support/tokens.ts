@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
@@ -12,26 +13,26 @@ const ALGORITHM = 'RS256';
 const AUDIENCE = 'test-audience';
 const TOKEN_LIFETIME_SECONDS = 300;
 // Keycloak sends the consent time as epoch milliseconds in a string.
-export const CONSENT_AT = '1767225600000';
+const CONSENT_AT = '1767225600000';
 
 export type TestIssuer = {
   issuerUrl: string;
   jwksUrl: string;
   audience: string;
-  signToken(claims?: Record<string, unknown>): Promise<string>;
+  createClaims(overrides?: Record<string, unknown>): Record<string, unknown>;
+  signToken(overrides?: Record<string, unknown>): Promise<string>;
   rotateKey(): Promise<void>;
   stop(): Promise<void>;
 };
 
-type SigningKey = { kid: string; privateKey: CryptoKey; publicJwk: JWK };
+type SigningKey = { privateKey: CryptoKey; publicJwk: JWK };
 
 /**
  * Serves a JWKS on 127.0.0.1 and names the issuer localhost, like the local
  * stack where the browser and the containers reach Keycloak by different hosts.
  */
 export async function startIssuer(): Promise<TestIssuer> {
-  let keyCount = 0;
-  let current = await createSigningKey(keyCount);
+  let current = await createSigningKey();
   const server = createServer((request, response) => {
     if (request.url !== '/jwks') {
       response.writeHead(404).end();
@@ -43,40 +44,45 @@ export async function startIssuer(): Promise<TestIssuer> {
   });
   const port = await listen(server);
   const issuerUrl = `http://localhost:${port}/realms/test`;
+  const createClaims = (overrides: Record<string, unknown> = {}) => {
+    const issuedAt = Math.floor(Date.now() / 1000);
+
+    return {
+      iss: issuerUrl,
+      aud: AUDIENCE,
+      sub: 'user-a',
+      iat: issuedAt,
+      exp: issuedAt + TOKEN_LIFETIME_SECONDS,
+      health_data_consent_at: CONSENT_AT,
+      ...overrides,
+    };
+  };
 
   return {
     issuerUrl,
     jwksUrl: `http://127.0.0.1:${port}/jwks`,
     audience: AUDIENCE,
-    signToken: (claims = {}) => {
-      const issuedAt = Math.floor(Date.now() / 1000);
-
-      return new SignJWT({
-        iss: issuerUrl,
-        aud: AUDIENCE,
-        sub: 'test-user',
-        iat: issuedAt,
-        exp: issuedAt + TOKEN_LIFETIME_SECONDS,
-        health_data_consent_at: CONSENT_AT,
-        ...claims,
-      })
-        .setProtectedHeader({ alg: ALGORITHM, kid: current.kid })
-        .sign(current.privateKey);
-    },
+    createClaims,
+    signToken: (overrides = {}) =>
+      new SignJWT(createClaims(overrides))
+        .setProtectedHeader({ alg: ALGORITHM, kid: current.publicJwk.kid })
+        .sign(current.privateKey),
     rotateKey: async () => {
-      keyCount += 1;
-      current = await createSigningKey(keyCount);
+      current = await createSigningKey();
     },
     stop: () => close(server),
   };
 }
 
-async function createSigningKey(index: number): Promise<SigningKey> {
+async function createSigningKey(): Promise<SigningKey> {
   const { privateKey, publicKey } = await generateKeyPair(ALGORITHM);
-  const kid = `test-key-${index}`;
-  const publicJwk = { ...(await exportJWK(publicKey)), kid, alg: ALGORITHM };
+  const publicJwk = {
+    ...(await exportJWK(publicKey)),
+    kid: randomUUID(),
+    alg: ALGORITHM,
+  };
 
-  return { kid, privateKey, publicJwk };
+  return { privateKey, publicJwk };
 }
 
 function listen(server: Server): Promise<number> {

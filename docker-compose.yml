@@ -46,7 +46,6 @@ services:
     command: ["node_modules/.bin/prisma", "migrate", "deploy"]
     environment:
       DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
-    restart: "no"
     depends_on:
       postgres:
         condition: service_healthy
@@ -89,7 +88,6 @@ services:
     volumes:
       - keycloak-certs:/certs
       - ./infra/keycloak/create-certs.sh:/create-certs.sh:ro
-    restart: "no"
 
   keycloak:
     image: keycloak/keycloak:26.8.2

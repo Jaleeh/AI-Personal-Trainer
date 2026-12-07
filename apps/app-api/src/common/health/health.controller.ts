@@ -10,7 +10,7 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Public } from '../auth/public.decorator.js';
+import { Public } from '@nestjs/authentication';
 import { DATABASE_HEALTH, type DatabaseHealth } from './database-health.js';
 
 @Public()

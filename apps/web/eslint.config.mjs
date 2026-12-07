@@ -7,6 +7,10 @@ export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results'] },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    // Each app has its own tsconfig; editors lint from the repo root.
+    languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } },
+  },
   reactHooks.configs.flat.recommended,
   {
     files: ['src/**/*.{ts,tsx}'],

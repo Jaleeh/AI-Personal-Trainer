@@ -32,7 +32,11 @@ test('reads the issuer and client id from config.json', async () => {
 });
 
 test('names a missing client id', async () => {
-  stubConfigFetch(createConfigResponse({ oidcIssuerUrl: 'http://localhost:8080/realms/trainer' }));
+  stubConfigFetch(
+    createConfigResponse({
+      oidcIssuerUrl: 'http://localhost:8080/realms/trainer',
+    }),
+  );
 
   const result = fetchRuntimeConfig();
 

@@ -27,13 +27,16 @@ async function readCurrentUser(tx: Prisma.TransactionClient): Promise<string> {
 }
 
 test('sets the current user for the length of one transaction', async () => {
-  const seen = await withUser(prisma, 'user-a', (tx) => readCurrentUser(tx));
+  const seen = await withUser(prisma, {
+    userId: 'user-a',
+    work: readCurrentUser,
+  });
 
   expect(seen).toBe('user-a');
 });
 
 test('leaves no current user on the next transaction of a pooled connection', async () => {
-  await withUser(prisma, 'user-a', (tx) => readCurrentUser(tx));
+  await withUser(prisma, { userId: 'user-a', work: readCurrentUser });
 
   const seen = await prisma.$transaction((tx) => readCurrentUser(tx));
 

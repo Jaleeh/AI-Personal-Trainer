@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, type INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { SignJWT, UnsecuredJWT } from 'jose';
@@ -11,7 +11,7 @@ import {
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import { HealthModule } from '../src/common/health/health.module.js';
 import { configureApp } from '../src/configure-app.js';
-import { CONSENT_AT, startIssuer, type TestIssuer } from './support/tokens.js';
+import { startIssuer, type TestIssuer } from './support/tokens.js';
 
 @Controller('probe')
 class ProbeController {
@@ -20,6 +20,8 @@ class ProbeController {
     return user;
   }
 }
+
+const CHALLENGE = 'Bearer realm="api", error="invalid_token"';
 
 let issuer: TestIssuer;
 
@@ -56,49 +58,40 @@ async function createApp() {
   return configureApp(moduleRef.createNestApplication()).init();
 }
 
-async function getProbe() {
+async function withApp<T>(
+  use: (app: INestApplication) => Promise<T>,
+): Promise<T> {
   const app = await createApp();
-  const response = await request(app.getHttpServer()).get('/api/probe');
-  await app.close();
 
-  return response;
+  try {
+    return await use(app);
+  } finally {
+    await app.close();
+  }
 }
 
-async function getProbeWithToken(token: string) {
-  const app = await createApp();
-  const response = await request(app.getHttpServer())
-    .get('/api/probe')
-    .auth(token, { type: 'bearer' });
-  await app.close();
+function requestProbe(app: INestApplication, token?: string) {
+  const probe = request(app.getHttpServer()).get('/api/probe');
 
-  return response;
+  return token ? probe.auth(token, { type: 'bearer' }) : probe;
 }
 
-async function createHmacToken(): Promise<string> {
+function getProbe(token?: string) {
+  return withApp((app) => requestProbe(app, token));
+}
+
+function createHmacToken(): Promise<string> {
   const secret = new TextEncoder().encode(
     'a-shared-secret-of-at-least-32-bytes!',
   );
 
-  return new SignJWT({
-    iss: issuer.issuerUrl,
-    aud: issuer.audience,
-    sub: 'user-a',
-    health_data_consent_at: CONSENT_AT,
-  })
+  return new SignJWT(issuer.createClaims())
     .setProtectedHeader({ alg: 'HS256' })
-    .setExpirationTime('5m')
     .sign(secret);
 }
 
 function createUnsignedToken(): string {
-  return new UnsecuredJWT({
-    iss: issuer.issuerUrl,
-    aud: issuer.audience,
-    sub: 'user-a',
-    health_data_consent_at: CONSENT_AT,
-  })
-    .setExpirationTime('5m')
-    .encode();
+  return new UnsecuredJWT(issuer.createClaims()).encode();
 }
 
 function pastSeconds(seconds: number): number {
@@ -116,31 +109,35 @@ test('rejects a token from another issuer', async () => {
     iss: 'http://localhost/realms/other',
   });
 
-  const response = await getProbeWithToken(token);
+  const response = await getProbe(token);
 
   expect(response.status).toBe(401);
 });
 
-test('rejects a token for another audience', async () => {
+test('refuses a token for another audience without saying why', async () => {
   const token = await issuer.signToken({ aud: 'another-api' });
 
-  const response = await getProbeWithToken(token);
+  const response = await getProbe(token);
 
   expect(response.status).toBe(401);
+  expect(response.body).toEqual({ statusCode: 401, message: 'Unauthorized' });
+  expect(response.headers['www-authenticate']).toBe(CHALLENGE);
 });
 
-test('rejects an expired token', async () => {
+test('refuses an expired token without saying why', async () => {
   const token = await issuer.signToken({ exp: pastSeconds(60) });
 
-  const response = await getProbeWithToken(token);
+  const response = await getProbe(token);
 
   expect(response.status).toBe(401);
+  expect(response.body).toEqual({ statusCode: 401, message: 'Unauthorized' });
+  expect(response.headers['www-authenticate']).toBe(CHALLENGE);
 });
 
 test('rejects a token without a subject', async () => {
   const token = await issuer.signToken({ sub: undefined });
 
-  const response = await getProbeWithToken(token);
+  const response = await getProbe(token);
 
   expect(response.status).toBe(401);
 });
@@ -148,7 +145,7 @@ test('rejects a token without a subject', async () => {
 test('rejects a token without health data consent', async () => {
   const token = await issuer.signToken({ health_data_consent_at: undefined });
 
-  const response = await getProbeWithToken(token);
+  const response = await getProbe(token);
 
   expect(response.status).toBe(403);
 });
@@ -156,79 +153,47 @@ test('rejects a token without health data consent', async () => {
 test('rejects a token with an empty health data consent', async () => {
   const token = await issuer.signToken({ health_data_consent_at: '' });
 
-  const response = await getProbeWithToken(token);
+  const response = await getProbe(token);
 
   expect(response.status).toBe(403);
 });
 
 test('rejects a token signed without an algorithm', async () => {
-  const response = await getProbeWithToken(createUnsignedToken());
+  const response = await getProbe(createUnsignedToken());
 
   expect(response.status).toBe(401);
 });
 
 test('rejects a token signed with a shared secret', async () => {
-  const response = await getProbeWithToken(await createHmacToken());
+  const response = await getProbe(await createHmacToken());
 
   expect(response.status).toBe(401);
 });
 
-test('answers a wrong audience with a bare 401', async () => {
-  const token = await issuer.signToken({ aud: 'another-api' });
-
-  const response = await getProbeWithToken(token);
-
-  expect(response.body).toEqual({ statusCode: 401, message: 'Unauthorized' });
-});
-
-test('answers an expired token with a bare 401', async () => {
-  const token = await issuer.signToken({ exp: pastSeconds(60) });
-
-  const response = await getProbeWithToken(token);
-
-  expect(response.body).toEqual({ statusCode: 401, message: 'Unauthorized' });
-});
-
-test('keeps the reason for a refusal out of the challenge header', async () => {
-  const token = await issuer.signToken({ aud: 'another-api' });
-
-  const response = await getProbeWithToken(token);
-
-  expect(response.headers['www-authenticate']).toBe(
-    'Bearer realm="api", error="invalid_token"',
-  );
-});
-
 test('gives the token subject as the user id', async () => {
-  const token = await issuer.signToken({ sub: 'user-a' });
+  const token = await issuer.signToken({ sub: 'user-b' });
 
-  const response = await getProbeWithToken(token);
+  const response = await getProbe(token);
 
-  expect(response.body).toEqual({ id: 'user-a' });
+  expect(response.body).toEqual({ id: 'user-b' });
 });
 
 test("accepts a token signed after the issuer's key changes", async () => {
-  const app = await createApp();
-  const warmUp = await request(app.getHttpServer())
-    .get('/api/probe')
-    .auth(await issuer.signToken(), { type: 'bearer' });
-  expect(warmUp.status).toBe(200);
-  await issuer.rotateKey();
-  const rotatedToken = await issuer.signToken();
+  const response = await withApp(async (app) => {
+    const warmUp = await requestProbe(app, await issuer.signToken());
+    expect(warmUp.status).toBe(200);
+    await issuer.rotateKey();
 
-  const response = await request(app.getHttpServer())
-    .get('/api/probe')
-    .auth(rotatedToken, { type: 'bearer' });
-  await app.close();
+    return requestProbe(app, await issuer.signToken());
+  });
 
   expect(response.status).toBe(200);
 });
 
 test('serves health checks without a token', async () => {
-  const app = await createApp();
-
-  const response = await request(app.getHttpServer()).get('/health/live');
-  await app.close();
+  const response = await withApp((app) =>
+    request(app.getHttpServer()).get('/health/live'),
+  );
 
   expect(response.status).toBe(200);
 });

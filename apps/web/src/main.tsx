@@ -9,6 +9,7 @@ import type { UserManagerSettings } from 'oidc-client-ts';
 import { App } from './app/App';
 import { Screen, StatusMessage } from './app/Screen';
 import { fetchRuntimeConfig, type RuntimeConfig } from './app/runtime-config';
+import { isSignoutReturn } from './app/auth-callbacks';
 
 const STARTUP_ERROR_MESSAGE = "The app couldn't start. Please try again later.";
 
@@ -55,9 +56,5 @@ function removeCallbackParams(): void {
 }
 
 function isSignoutCallback({ post_logout_redirect_uri: logoutRedirect }: UserManagerSettings): boolean {
-  if (!logoutRedirect) {
-    return false;
-  }
-
-  return window.location.href.startsWith(logoutRedirect) && new URLSearchParams(window.location.search).has('state');
+  return isSignoutReturn(new URL(window.location.href), logoutRedirect);
 }

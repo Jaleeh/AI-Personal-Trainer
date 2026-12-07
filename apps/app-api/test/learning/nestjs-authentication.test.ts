@@ -6,10 +6,6 @@ import {
 import { startIssuer, type TestIssuer } from '../support/tokens.js';
 
 class ClaimsProvider extends JwtBearerProvider<JwtClaims> {
-  constructor(options: ConstructorParameters<typeof JwtBearerProvider>[0]) {
-    super(options);
-  }
-
   protected validate(claims: JwtClaims): JwtClaims {
     return claims;
   }
@@ -33,7 +29,7 @@ function createProvider(jwks: string | JwksClient = issuer.jwksUrl) {
   });
 }
 
-async function createContext(token: string) {
+function createContext(token: string) {
   const request = { headers: { authorization: `Bearer ${token}` } };
 
   return {
@@ -46,7 +42,7 @@ test('verifies a token whose issuer host differs from the key set host', async (
   const provider = createProvider();
   const token = await issuer.signToken();
 
-  const result = await provider.authenticate(await createContext(token));
+  const result = await provider.authenticate(createContext(token));
 
   expect(result?.user.iss).toBe(issuer.issuerUrl);
 });
@@ -55,7 +51,7 @@ test('hands the verified claims back as the user and as the session', async () =
   const provider = createProvider();
   const token = await issuer.signToken({ sub: 'user-a' });
 
-  const result = await provider.authenticate(await createContext(token));
+  const result = await provider.authenticate(createContext(token));
 
   expect(result).toMatchObject({
     user: { sub: 'user-a' },
@@ -66,13 +62,13 @@ test('hands the verified claims back as the user and as the session', async () =
 test('fetches the key set again when a token names an unknown kid', async () => {
   const jwks = new JwksClient(issuer.jwksUrl, { cooldown: 0 });
   const provider = createProvider(jwks);
-  await provider.authenticate(await createContext(await issuer.signToken()));
+  await provider.authenticate(createContext(await issuer.signToken()));
   await issuer.rotateKey();
   const rotatedToken = await issuer.signToken();
 
-  const result = await provider.authenticate(await createContext(rotatedToken));
+  const result = await provider.authenticate(createContext(rotatedToken));
 
-  expect(result?.user.sub).toBe('test-user');
+  expect(result?.user.sub).toBe('user-a');
 });
 
 test('refuses a key set served over plain http from a non-loopback host', () => {

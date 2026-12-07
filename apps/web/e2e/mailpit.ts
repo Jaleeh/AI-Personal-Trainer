@@ -12,7 +12,7 @@ interface MailpitMessage {
   Text: string;
 }
 
-export interface EmailQuery {
+interface EmailQuery {
   to: string;
   subject: string;
 }
