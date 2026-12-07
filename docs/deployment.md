@@ -40,6 +40,21 @@ Local only. Production roles and passwords come from the infrastructure project.
 | `APP_OWNER_PASSWORD` (secret) | Password of the `app_owner` role, which owns the schema and runs migrations | `local-app-owner-password` |
 | `APP_API_PASSWORD` (secret) | Password of the `app_api` role, which `app-api` uses at runtime | `local-app-api-password` |
 
+### Keycloak
+
+Keycloak reads the SMTP settings when it imports the realm, so a change takes effect on a fresh import. Locally, mail goes to Mailpit, whose inbox is at `http://localhost:8025`.
+
+| Variable | Purpose | Local value |
+|---|---|---|
+| `KEYCLOAK_ADMIN_PASSWORD` (secret) | Local only. Password of the `admin` user in the `master` realm, created when Keycloak first starts | `local-keycloak-admin-password` |
+| `KEYCLOAK_SMTP_HOST` | Mail server for verification and password reset emails | `mailpit` |
+| `KEYCLOAK_SMTP_PORT` | Mail server port | `1025` |
+| `KEYCLOAK_SMTP_FROM` | Sender address | `no-reply@trainer.local` |
+| `KEYCLOAK_SMTP_USER` | Mail server user. Empty when `KEYCLOAK_SMTP_AUTH` is `false` | empty |
+| `KEYCLOAK_SMTP_PASSWORD` (secret) | Mail server password. Empty when `KEYCLOAK_SMTP_AUTH` is `false` | empty |
+| `KEYCLOAK_SMTP_AUTH` | `true` to sign in to the mail server with the user and password | `false` |
+| `KEYCLOAK_SMTP_STARTTLS` | `true` to require STARTTLS. Mailpit doesn't offer it | `false` |
+
 ### Both services
 
 | Variable | Purpose | Local value |
@@ -107,6 +122,17 @@ The import is a command in the `app-api` image ([project structure](project-stru
 | Variable | Purpose | Local value |
 |---|---|---|
 | `FOOD_COUNTRIES` | Countries whose Open Food Facts products are imported. `gb` in every environment at launch | `gb` |
+
+## Local sign-in realm
+
+Keycloak imports the `trainer` realm from `infra/keycloak/trainer-realm.json` when it starts. Registration, email verification and password reset are on, and the email address is the username. With email verification on, the registration form has no password fields: the user sets a password after following the link in the verification email.
+
+- **Client.** `trainer-web` is a public client for the browser: authorisation code flow with PKCE (`S256`), redirect URIs `http://localhost:9080/*`, web origin `http://localhost:9080`. Direct access grants are off.
+- **Client scope.** `trainer-api` is a default scope of `trainer-web`. It adds `trainer-api` to the access token's audience and adds the consent claim.
+- **Consent.** The registration form has a required "I agree to the app processing my health data" checkbox. This is Keycloak's "Terms and conditions" step in the registration flow, with its wording set in the realm's localization texts. The form can't be submitted without it, so no account is created without consent.
+- **Consent claim.** The access token claim `health_data_consent_at` holds the account's creation time (`createdTimestamp`, milliseconds since the epoch, as a string). This is the time of consent, because self-registration is the only way an account is created. An account created by an admin or through a federated identity provider would carry the claim too, so adding either of those needs a stored consent attribute first.
+
+Keycloak serves http on port 8080 for the browser and https on port 8443 for the services' key fetches. A one-off Compose service, `certs`, creates a local certificate authority and a server certificate for `keycloak` and `localhost` in the `keycloak-certs` volume, unless they already exist, and then discards the authority's key. `app-api` mounts only the authority's certificate, which `NODE_EXTRA_CA_CERTS` points at. Tokens carry `iss` `http://localhost:8080/realms/trainer` whichever host they're fetched from, because `KC_HOSTNAME` fixes it.
 
 ## What each service provides for Kubernetes
 
