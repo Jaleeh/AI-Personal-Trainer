@@ -7,7 +7,12 @@ import {
   type JwtClaims,
 } from '@nestjs/authentication';
 import type { ExecutionContext } from '@nestjs/common';
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Config } from '../config/config.js';
 import { JWKS_COOLDOWN } from './auth.constants.js';
@@ -19,6 +24,8 @@ const INVALID_TOKEN_CHALLENGE = 'Bearer realm="api", error="invalid_token"';
 /** Verifies bearer tokens against the issuer's key set and requires health data consent. */
 @Injectable()
 export class TokenProvider extends JwtBearerProvider<AuthUser> {
+  private readonly logger = new Logger(TokenProvider.name);
+
   constructor(
     config: ConfigService<Config, true>,
     registry: AuthenticationRegistry,
@@ -33,12 +40,13 @@ export class TokenProvider extends JwtBearerProvider<AuthUser> {
     registry.registerProvider(this);
   }
 
-  /** Answers a refused token with a bare 401: the library's reason would tell a caller which check failed. */
+  /** Answers a refused token with a bare 401 and logs the reason, which would tell a caller which check failed. */
   override async authenticate(context: ExecutionContext) {
     try {
       return await super.authenticate(context);
     } catch (error) {
       if (error instanceof AuthenticationError) {
+        this.logger.debug(`Refused a token: ${error.message}`);
         throw new AuthenticationError(undefined, {
           challenge: INVALID_TOKEN_CHALLENGE,
         });

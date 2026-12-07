@@ -11,6 +11,8 @@ import {
 const ALGORITHM = 'RS256';
 const AUDIENCE = 'test-audience';
 const TOKEN_LIFETIME_SECONDS = 300;
+// Keycloak sends the consent time as epoch milliseconds in a string.
+export const CONSENT_AT = '1767225600000';
 
 export type TestIssuer = {
   issuerUrl: string;
@@ -55,7 +57,7 @@ export async function startIssuer(): Promise<TestIssuer> {
         sub: 'test-user',
         iat: issuedAt,
         exp: issuedAt + TOKEN_LIFETIME_SECONDS,
-        health_data_consent_at: '2026-01-01T00:00:00Z',
+        health_data_consent_at: CONSENT_AT,
         ...claims,
       })
         .setProtectedHeader({ alg: ALGORITHM, kid: current.kid })

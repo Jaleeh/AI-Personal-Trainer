@@ -11,7 +11,7 @@ import {
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import { HealthModule } from '../src/common/health/health.module.js';
 import { configureApp } from '../src/configure-app.js';
-import { startIssuer, type TestIssuer } from './support/tokens.js';
+import { CONSENT_AT, startIssuer, type TestIssuer } from './support/tokens.js';
 
 @Controller('probe')
 class ProbeController {
@@ -83,7 +83,7 @@ async function createHmacToken(): Promise<string> {
     iss: issuer.issuerUrl,
     aud: issuer.audience,
     sub: 'user-a',
-    health_data_consent_at: '2026-01-01T00:00:00Z',
+    health_data_consent_at: CONSENT_AT,
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setExpirationTime('5m')
@@ -95,7 +95,7 @@ function createUnsignedToken(): string {
     iss: issuer.issuerUrl,
     aud: issuer.audience,
     sub: 'user-a',
-    health_data_consent_at: '2026-01-01T00:00:00Z',
+    health_data_consent_at: CONSENT_AT,
   })
     .setExpirationTime('5m')
     .encode();
@@ -131,6 +131,14 @@ test('rejects a token for another audience', async () => {
 
 test('rejects an expired token', async () => {
   const token = await issuer.signToken({ exp: pastSeconds(60) });
+
+  const response = await getProbeWithToken(token);
+
+  expect(response.status).toBe(401);
+});
+
+test('rejects a token without a subject', async () => {
+  const token = await issuer.signToken({ sub: undefined });
 
   const response = await getProbeWithToken(token);
 

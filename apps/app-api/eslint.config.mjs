@@ -19,6 +19,9 @@ export default tseslint.config(
               group: [
                 '@nestjs/*',
                 '@prisma/*',
+                '**/generated/**',
+                'pg',
+                'pg/*',
                 'node:*',
                 '**/*.service',
                 '**/*.service.js',
