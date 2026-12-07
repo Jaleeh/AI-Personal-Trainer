@@ -1,9 +1,7 @@
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import {
-  DATABASE_HEALTH,
-  type DatabaseHealth,
-} from '../src/common/health/database-health.js';
+import { PrismaService } from '../src/common/database/prisma.service.js';
+import type { DatabaseHealth } from '../src/common/health/database-health.js';
 import { HealthModule } from '../src/common/health/health.module.js';
 import { configureApp } from '../src/configure-app.js';
 
@@ -17,7 +15,7 @@ function createUnreachableDatabase(): DatabaseHealth {
 
 async function createApp(database: DatabaseHealth) {
   const moduleRef = await Test.createTestingModule({ imports: [HealthModule] })
-    .overrideProvider(DATABASE_HEALTH)
+    .overrideProvider(PrismaService)
     .useValue(database)
     .compile();
 

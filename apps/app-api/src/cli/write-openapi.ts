@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { featureModules } from '../feature-modules.js';
@@ -7,7 +8,13 @@ import { configureApp } from '../configure-app.js';
 
 const OPENAPI_PATH = new URL('../../openapi.json', import.meta.url);
 
-@Module({ imports: featureModules })
+// Config is registered unvalidated so providers can be declared; preview mode never reads it.
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
+    ...featureModules,
+  ],
+})
 class OpenApiModule {}
 
 // Preview mode builds the route graph without creating providers, so no

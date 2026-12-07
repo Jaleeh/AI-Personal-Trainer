@@ -40,10 +40,24 @@ services:
       postgres:
         condition: service_healthy
 
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/app-api/Dockerfile
+    image: app-api
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   app-api:
     build:
       context: .
       dockerfile: apps/app-api/Dockerfile
+    image: app-api
     environment:
       DATABASE_URL: ${DATABASE_URL}
       OIDC_ISSUER_URL: ${OIDC_ISSUER_URL}
@@ -60,6 +74,8 @@ services:
     depends_on:
       pgbouncer:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   postgres-data:

@@ -2,3 +2,4 @@
 **/dist
 .git
 .env
+apps/app-api/src/generated

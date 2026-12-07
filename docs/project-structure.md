@@ -52,8 +52,9 @@ apps/app-api/
   vitest.integration.config.ts  Integration tests: `test/**/*.test.ts`
   openapi.json            Generated from the code, committed, read by Orval
   prisma/
-    schema.prisma         Tables and row-level security policies
-    migrations/           Prisma Migrate output, plus raw SQL for roles and grants
+    schema.prisma         Tables
+    migrations/           Prisma Migrate output, plus raw SQL for grants and row-level security policies
+  prisma.config.ts        Where Prisma Migrate finds the schema and `DATABASE_DIRECT_URL`
   src/
     main.ts
     app.module.ts         Loads the validated settings and the feature modules

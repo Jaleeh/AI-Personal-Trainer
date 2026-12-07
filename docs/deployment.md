@@ -32,7 +32,7 @@ Variables marked (secret) hold credentials. They come from `.env` locally and fr
 
 ### Local database
 
-Local only. Production roles and passwords come from the infrastructure project. The local init script `infra/postgres/init/01-roles.sh` reads these variables.
+Local only. Production roles and passwords come from the infrastructure project. The local init script `infra/postgres/init/01-create-roles.sh` reads these variables.
 
 | Variable | Purpose | Local value |
 |---|---|---|
@@ -114,7 +114,7 @@ The import is a command in the `app-api` image ([project structure](project-stru
 | Liveness | `GET /health/live` returns 200 while the process is running |
 | Readiness | `GET /health/ready` returns 200 only when the database and other required dependencies can be reached |
 | Graceful shutdown | Finishes in-flight requests and open streams on `SIGTERM` before exiting |
-| Database migrations | Run as a separate one-off job before a deploy, never at service start-up. Many copies starting at once would otherwise race to migrate. The job connects with `DATABASE_DIRECT_URL` |
+| Database migrations | Run as a separate one-off job before a deploy, never at service start-up. Many copies starting at once would otherwise race to migrate. The job connects with `DATABASE_DIRECT_URL`. Locally, the Compose `migrate` service runs it from the `app-api` image and `app-api` waits for it to finish, and `pnpm migrate` runs it from a checkout |
 | Scaling | No state is held between requests, so copies can be added or removed at any time (NFR-13) |
 
 ## Local machine
