@@ -45,19 +45,13 @@ afterAll(async () => {
   await database.stop();
 });
 
-async function validateScratchSchema(): Promise<string> {
+async function validateScratchSchema(): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), 'prisma-learning-'));
   const schemaPath = join(directory, 'schema.prisma');
   await writeFile(schemaPath, SCRATCH_SCHEMA);
 
   try {
     await run('pnpm', ['exec', 'prisma', 'validate', '--schema', schemaPath]);
-    return '';
-  } catch (error) {
-    return (
-      String((error as { stdout?: string }).stdout) +
-      String((error as { stderr?: string }).stderr)
-    );
   } finally {
     await rm(directory, { recursive: true });
   }
@@ -71,9 +65,9 @@ async function createScratchTableAsOwner(): Promise<void> {
 }
 
 test('rejects row-level security policies in the schema, so they need raw SQL in a migration', async () => {
-  const output = await validateScratchSchema();
+  const validation = validateScratchSchema();
 
-  expect(output).toContain('Attribute not known: "@policy"');
+  await expect(validation).rejects.toThrow('Attribute not known: "@policy"');
 });
 
 test('hides other users rows from app_api once a raw SQL migration forces a policy', async () => {

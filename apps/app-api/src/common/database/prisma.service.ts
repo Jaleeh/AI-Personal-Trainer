@@ -1,4 +1,4 @@
-import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/prisma/client.js';
 import type { DatabaseHealth } from '../health/database-health.js';
@@ -13,6 +13,8 @@ export class PrismaService
   extends PrismaClient
   implements DatabaseHealth, OnModuleDestroy
 {
+  private readonly logger = new Logger(PrismaService.name);
+
   constructor({ databaseUrl, maxConnections }: PrismaServiceOptions) {
     super({
       adapter: new PrismaPg({
@@ -27,7 +29,11 @@ export class PrismaService
       await this.$queryRaw`select 1`;
 
       return true;
-    } catch {
+    } catch (error) {
+      this.logger.warn(
+        `Database check failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+
       return false;
     }
   }

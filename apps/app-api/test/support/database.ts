@@ -40,7 +40,12 @@ export async function startDatabase({
   const network = await new Network().start();
   const postgres = await startPostgres(network);
   const pgbouncer = await startPgBouncer(network, poolSize);
-  const ownerUrl = toUrl('app_owner', APP_OWNER_PASSWORD, postgres, 5432);
+  const ownerUrl = toUrl({
+    user: 'app_owner',
+    password: APP_OWNER_PASSWORD,
+    container: postgres,
+    port: 5432,
+  });
 
   await run('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
     cwd: APP_API_DIR,
@@ -49,7 +54,12 @@ export async function startDatabase({
 
   return {
     ownerUrl,
-    appApiUrl: toUrl('app_api', APP_API_PASSWORD, pgbouncer, PGBOUNCER_PORT),
+    appApiUrl: toUrl({
+      user: 'app_api',
+      password: APP_API_PASSWORD,
+      container: pgbouncer,
+      port: PGBOUNCER_PORT,
+    }),
     stop: async () => {
       await pgbouncer.stop();
       await postgres.stop();
@@ -100,11 +110,16 @@ function startPgBouncer(
     .start();
 }
 
-function toUrl(
-  user: string,
-  password: string,
-  container: StartedTestContainer,
-  port: number,
-): string {
+function toUrl({
+  user,
+  password,
+  container,
+  port,
+}: {
+  user: string;
+  password: string;
+  container: StartedTestContainer;
+  port: number;
+}): string {
   return `postgresql://${user}:${password}@${container.getHost()}:${container.getMappedPort(port)}/${DATABASE}`;
 }

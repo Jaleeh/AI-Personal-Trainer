@@ -40,13 +40,16 @@ test('leaves no current user on the next transaction of a pooled connection', as
   expect(seen).toBe('');
 });
 
-test('runs as a role that cannot bypass row-level security', async () => {
-  const [role] = await prisma.$queryRaw<{ rolbypassrls: boolean }[]>`
-    select rolbypassrls from pg_roles where rolname = current_user`;
+test('runs as a role that is neither a superuser nor able to bypass row-level security', async () => {
+  const [role] = await prisma.$queryRaw<
+    { rolsuper: boolean; rolbypassrls: boolean }[]
+  >`select rolsuper, rolbypassrls from pg_roles where rolname = current_user`;
 
-  expect(role.rolbypassrls).toBe(false);
+  expect(role).toEqual({ rolsuper: false, rolbypassrls: false });
 });
 
 test('reports ready when the database can be reached', async () => {
-  expect(await prisma.isReachable()).toBe(true);
+  const isReachable = await prisma.isReachable();
+
+  expect(isReachable).toBe(true);
 });
