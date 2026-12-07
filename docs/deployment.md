@@ -1,0 +1,116 @@
+# Deployment
+
+Date: 2026-12-06
+
+How the app runs locally and in production, and every setting that differs between them. The reasons are in [ADR-005](adrs/adr-005-how-settings-differ-between-environments.md).
+
+## Environments
+
+| | Local | Production |
+|---|---|---|
+| Runs on | Docker Compose on a laptop | Kubernetes on AWS, set up in a separate project |
+| Images | The same images | The same images |
+| Settings | `.env` file, copied from `.env.example` | Kubernetes ConfigMaps and Secrets |
+| Model | Ollama on the host | vLLM on GPU nodes, or a cloud provider ([ADR-006](adrs/adr-006-how-self-hosted-models-are-served-in-production.md)) |
+| Database | Postgres and PgBouncer containers | Amazon RDS for PostgreSQL, with PgBouncer in the cluster |
+| Search | OpenSearch container | Amazon OpenSearch Service |
+| Kafka | Kafka and Kafka Connect containers | Amazon MSK and MSK Connect |
+| AWS services | AWS Emulator ([ADR-007](adrs/adr-007-how-aws-services-are-emulated-locally.md)) | AWS |
+| Sign-in | Keycloak container with a dev realm | Keycloak, or a managed OpenID Connect provider |
+
+## Rules
+
+- Each service builds one image, which runs unchanged everywhere. Nothing is baked in per environment.
+- Every setting that differs is an environment variable. Code never checks which environment it is in.
+- Services validate every setting at start-up and refuse to start if one is missing or invalid.
+- Secrets are never committed or baked into an image. Locally they live in `.env`, which is git-ignored. In production they come from Kubernetes Secrets.
+- `.env.example` is committed and lists every variable with a safe local value. A new variable is added there in the same change that reads it.
+
+## Environment variables
+
+Variables marked (secret) hold credentials. They come from `.env` locally and from Kubernetes Secrets in production.
+
+### Both services
+
+| Variable | Purpose | Local value |
+|---|---|---|
+| `DATABASE_URL` (secret) | Postgres connection, through PgBouncer. Each service has its own database role | `postgresql://app_api:…@pgbouncer:6432/app`. `ai-service` uses the `postgresql+asyncpg://` scheme |
+| `DATABASE_DIRECT_URL` (secret) | Direct Postgres connection, bypassing PgBouncer. Read only by the migration job, because migrations take a session-level lock that transaction pooling doesn't keep | `postgresql://app_api:…@postgres:5432/app` |
+| `OIDC_ISSUER_URL` | Issuer a token must come from. Matches the issuer the browser signs in with | `http://localhost:8080/realms/trainer` |
+| `OIDC_JWKS_URL` | Where the services fetch the issuer's public keys. Locally its host differs from the issuer's, because containers can't reach the browser's `localhost` | `http://keycloak:8080/realms/trainer/protocol/openid-connect/certs` |
+| `OIDC_AUDIENCE` | Audience a token must be issued for | `trainer-api` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces and metrics are sent | `http://otel-collector:4317` |
+| `LOG_LEVEL` | Log detail | `INFO` |
+
+### `app-api`
+
+| Variable | Purpose | Local value |
+|---|---|---|
+| `AI_SERVICE_URL` | Where to send meal text for parsing | `http://ai-service:8000` |
+| `OPENSEARCH_URL` | Food search | `http://opensearch:9200` |
+| `AI_PARSE_TIMEOUT_SECONDS` | How long to wait for the meal parser before falling back to search and pick (NFR-6) | `10` |
+
+### `ai-service`
+
+| Variable | Purpose | Local value |
+|---|---|---|
+| `APP_API_URL` | Where assistant tools send their calls | `http://app-api:8000` |
+| `LLM_PROVIDER` | `ollama`, `anthropic` or `openai` | `ollama` |
+| `LLM_MODEL` | Model name for the chosen provider | Not chosen yet |
+| `LLM_BASE_URL` | Model endpoint. Empty for cloud providers | `http://host.docker.internal:11434` |
+| `LLM_API_KEY` (secret) | Cloud provider key. Empty for Ollama | empty |
+| `AI_DAILY_TOKEN_LIMIT` | Model tokens one user may use per day (NFR-17) | Set in the Phase 2 plan |
+| `LANGFUSE_HOST` | Langfuse address | `http://langfuse:3000` |
+| `LANGFUSE_PUBLIC_KEY` | Langfuse project key | from the local Langfuse project |
+| `LANGFUSE_SECRET_KEY` (secret) | Langfuse project secret | from the local Langfuse project |
+| `EMBEDDING_PROVIDER` | From Phase 3. `ollama` or `openai` | `ollama` |
+| `EMBEDDING_MODEL` | From Phase 3 | Not chosen yet |
+| `EMBEDDING_BASE_URL` | From Phase 3 | `http://host.docker.internal:11434` |
+| `EMBEDDING_API_KEY` (secret) | From Phase 3. Empty for Ollama | empty |
+| `OPENSEARCH_URL` | From Phase 3. Reference document search | `http://opensearch:9200` |
+| `AWS_ENDPOINT_URL` | From Phase 3. AWS endpoint. Unset in production so the SDK uses AWS | `https://aws-emulator:9297` |
+| `AWS_CA_BUNDLE` | From Phase 3. Trusts the emulator's certificate. Unset in production | path to the emulator's CA certificate |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (secret) | From Phase 3. Local only. Unset in production, where the pod's IAM role supplies credentials | keys the emulator generates when it starts |
+| `AWS_DISABLE_HOST_PREFIX_INJECTION` | From Phase 3. Needed by Boto3 to reach the emulator. Unset in production | `true` |
+| `AWS_REGION` | From Phase 3 | `eu-west-2` |
+| `REFERENCE_DOCS_BUCKET` | From Phase 3. Bucket the document import reads | `reference-docs` |
+| `MEAL_PLAN_QUEUE_URL` | From Phase 5. Meal plan job queue | from Terraform output |
+
+Anthropic has no embedding model, so `EMBEDDING_PROVIDER` offers Ollama and OpenAI only.
+
+To use vLLM in production, set `LLM_PROVIDER=openai` and point `LLM_BASE_URL` at the vLLM service. vLLM speaks the OpenAI API, so no code changes. The same works for embeddings.
+
+### Frontend
+
+The frontend container writes these into `/config.json` when it starts. The browser reads that file before it loads the app.
+
+| Variable | Purpose | Local value |
+|---|---|---|
+| `OIDC_ISSUER_URL` | Sign-in issuer the browser redirects to | `http://localhost:8080/realms/trainer` |
+| `OIDC_CLIENT_ID` | Public client ID for the browser | `trainer-web` |
+
+### Food data import
+
+The import is a command in the `app-api` image ([project structure](project-structure.md#appsapp-api)). Both commands download what they need from Open Food Facts themselves. `import-foods full` loads every product for the configured countries, and runs once as a one-off job. `import-foods daily` downloads and applies the latest daily change file, and runs as a scheduled job with no one involved. Open Food Facts keeps only the last 13 days of change files, so if the scheduled job fails for longer, run `full` again. Locally, run `pnpm import-foods full` in the `app-api` container.
+
+| Variable | Purpose | Local value |
+|---|---|---|
+| `FOOD_COUNTRIES` | Countries whose Open Food Facts products are imported. `gb` in every environment at launch | `gb` |
+
+## What each service provides for Kubernetes
+
+| Need | How it's met |
+|---|---|
+| Liveness | `GET /health/live` returns 200 while the process is running |
+| Readiness | `GET /health/ready` returns 200 only when the database and other required dependencies can be reached |
+| Graceful shutdown | Finishes in-flight requests and open streams on `SIGTERM` before exiting |
+| Database migrations | Run as a separate one-off job before a deploy, never at service start-up. Many copies starting at once would otherwise race to migrate. The job connects with `DATABASE_DIRECT_URL` |
+| Scaling | No state is held between requests, so copies can be added or removed at any time (NFR-13) |
+
+## Local machine
+
+The machine needs enough memory for OpenSearch, Kafka and Kafka Connect (all on the JVM), Keycloak, AWS Emulator, both services, and the local model at the same time. Minimum specs will be added once Phase 1 has been run end to end.
+
+## Production model
+
+Not chosen. See open question 1 in [project requirements](project-requirements.md#11-open-questions).

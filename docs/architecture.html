@@ -1,0 +1,1488 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>personal trainer app · architecture</title>
+  <style>
+/* Consistent style — design documents.
+ *
+ * FROZEN CONTRACT. Copy this file verbatim into a single <style> block.
+ * Never regenerate, reformat or minify it. A genre format appends its
+ * rules after this file and never edits it. Two documents produced
+ * months apart must have byte-identical chrome.
+ */
+
+:root {
+  --bg: #fbfaf7;
+  --fg: #1c1c1c;
+  --muted: #6a6a6a;
+  --rule: #e3e0d8;
+  --accent: #2a5f7f;
+  --accent-soft: #e8f0f4;
+  --code-bg: #f2f0e9;
+  --group-bg: #f5f3ec;
+  --warn-bg: #fbf3df;
+  --warn-fg: #6b4a00;
+
+  --bronze: #8a6a3a;
+  --silver: #5a6a78;
+  --gold: #8a7536;
+
+  --badge-green-bg: #e2ecde;
+  --badge-green-fg: #3d5a32;
+  --badge-amber-bg: #f3ead0;
+  --badge-amber-fg: #6b5a1f;
+  --badge-blue-bg: #dfe7ee;
+  --badge-blue-fg: #2a4d68;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+body {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 32px 96px;
+}
+
+code, pre, .mono {
+  font-family: "SF Mono", Monaco, Menlo, Consolas, "Liberation Mono",
+               monospace;
+  font-size: 0.92em;
+}
+
+/* --- header ---------------------------------------------------------- */
+
+header {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 24px;
+  margin-bottom: 36px;
+}
+
+header .eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78em;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+header h1 {
+  margin: 0 0 8px;
+  font-size: 2.1em;
+  font-weight: 600;
+}
+
+header .subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05em;
+  max-width: 720px;
+}
+
+/* --- structure ------------------------------------------------------- */
+
+section { margin-bottom: 52px; }
+
+h2 {
+  font-size: 1.3em;
+  margin: 0 0 16px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+
+h3 {
+  font-size: 1.05em;
+  margin: 24px 0 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+p { margin: 0 0 14px; }
+
+.lede {
+  font-size: 1.05em;
+  color: #2a2a2a;
+  margin-bottom: 20px;
+}
+
+/* --- inline ---------------------------------------------------------- */
+
+/* em is a chip, not italics. */
+.lede em, p em, li em, td em {
+  font-style: normal;
+  background: var(--accent-soft);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 0.92em;
+}
+
+code, .lede code, p code, li code, td code {
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* A link is accent-coloured with a hairline rule, not browser blue. */
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+a:hover { text-decoration-thickness: 2px; }
+
+/* --- badge ----------------------------------------------------------- */
+
+/* Shape only. A genre format maps semantic classes onto the colour pairs
+ * above, e.g. .badge.accepted { background: var(--badge-amber-bg); ... } */
+.badge {
+  display: inline-block;
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* --- blocks ---------------------------------------------------------- */
+
+.callout {
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 14px 18px;
+  font-size: 0.95em;
+  margin: 18px 0;
+  border-left: 3px solid var(--accent);
+}
+
+.note {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border-radius: 6px;
+  padding: 14px 18px;
+  font-size: 0.93em;
+  margin-top: 18px;
+}
+
+.flow {
+  background: var(--code-bg);
+  border-radius: 6px;
+  padding: 20px 24px;
+  font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  white-space: pre;
+  overflow-x: auto;
+  color: #2a2a2a;
+  line-height: 1.45;
+}
+
+.open-questions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.open-questions li {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.open-questions li:first-child { border-top: none; }
+
+.open-questions strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* --- summary table --------------------------------------------------- */
+
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93em;
+}
+
+.summary-table th, .summary-table td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.summary-table th {
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.summary-table td:first-child { font-weight: 500; }
+
+/* --- responsive ------------------------------------------------------ */
+
+@media (max-width: 720px) {
+  body { padding: 32px 20px 64px; }
+}
+
+/* --- diagrams -------------------------------------------------------- */
+
+figure.diagram {
+  margin: 0 0 24px;
+  background: var(--code-bg);
+  border-radius: 6px;
+  padding: 24px 24px 18px;
+}
+
+figure.diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+figure.diagram figcaption {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.88em;
+  color: var(--muted);
+}
+
+.diagram .node {
+  fill: var(--bg);
+  stroke: var(--rule);
+  stroke-width: 1.5;
+}
+
+.diagram .node.accent { stroke: var(--accent); }
+
+.diagram .node-label {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px;
+  fill: var(--fg);
+  text-anchor: middle;
+}
+
+.diagram .node-label.mono {
+  font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.diagram .edge {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.diagram .edge.accent  { stroke: var(--accent); }
+.diagram .edge.dashed  { stroke-dasharray: 5 4; }
+
+.diagram .arrowhead { fill: var(--muted); }
+.diagram .arrowhead.accent { fill: var(--accent); }
+
+.diagram .edge-label {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;
+  fill: var(--muted);
+  text-anchor: middle;
+}
+
+.diagram .edge-label.start { text-anchor: start; }
+.diagram .edge-label.end   { text-anchor: end; }
+
+.diagram .rule { stroke: var(--rule); stroke-width: 1; }
+
+.diagram .caption {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  fill: var(--muted);
+  text-anchor: middle;
+}
+
+.diagram .caption-note {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;
+  fill: var(--muted);
+  text-anchor: middle;
+}
+
+@media (max-width: 720px) {
+  figure.diagram { overflow-x: auto; padding: 16px; }
+  figure.diagram svg { min-width: 620px; }
+}
+
+.layer-header {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 4px;
+}
+
+.layer-badge {
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 3px;
+  color: white;
+}
+
+.layer-badge.bronze  { background: var(--bronze); }
+.layer-badge.silver  { background: var(--silver); }
+.layer-badge.gold    { background: var(--gold); }
+.layer-badge.derived { background: #555; }
+
+.layer-title {
+  font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.layer-role {
+  color: var(--muted);
+  margin: 4px 0 18px;
+  font-size: 0.98em;
+}
+
+.group, .constraints, .indexes {
+  background: var(--group-bg);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.group { padding: 20px 24px; }
+.constraints, .indexes { padding: 6px 24px 20px; }
+
+.group-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.constraints .group-header,
+.indexes .group-header {
+  padding-top: 14px;
+  margin-bottom: 0;
+}
+
+.group-title {
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.group-count {
+  font-size: 0.78em;
+  color: var(--muted);
+}
+
+.column, .constraint, .index {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.group .group-header + .column,
+.constraints .group-header + .constraint,
+.indexes .group-header + .index {
+  border-top: none;
+  padding-top: 4px;
+}
+h4 {
+  font-size: 0.95em;
+  font-weight: 600;
+  margin: 18px 0 6px;
+}
+
+
+.column .def .name {
+  display: block;
+  font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+  font-size: 1.02em;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 2px;
+}
+
+.column .def .type {
+  display: block;
+  font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+  font-size: 0.86em;
+  color: var(--muted);
+}
+
+.column .annotation,
+.constraint .body,
+.index .body {
+  font-size: 0.95em;
+  color: #2a2a2a;
+}
+
+.column .annotation p:last-child,
+.constraint .body p:last-child,
+.index .body p:last-child { margin-bottom: 0; }
+
+.constraint .label, .index .label {
+  font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+  font-weight: 600;
+  font-size: 0.95em;
+}
+
+.principles {
+  counter-reset: principle;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.principles li {
+  counter-increment: principle;
+  padding: 14px 0 14px 44px;
+  border-top: 1px solid var(--rule);
+  position: relative;
+}
+
+.principles li:first-child { border-top: none; }
+
+.principles li::before {
+  content: counter(principle);
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: white;
+  font-size: 0.82em;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* display: block, so the principle's name sits on its own line above the
+   body. Stripping the <strong> collapses the two into one run of text. */
+.principles strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 720px) {
+  .column, .constraint, .index { grid-template-columns: 1fr; gap: 8px; }
+}
+
+/* --- layer badges for this document ---------------------------------- */
+
+.layer-badge.frontend { background: var(--accent); }
+.layer-badge.gateway  { background: #555; }
+.layer-badge.backend  { background: var(--silver); }
+.layer-badge.ai       { background: var(--bronze); }
+.layer-badge.data     { background: var(--gold); }
+  </style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">personal trainer app</p>
+  <h1>Architecture</h1>
+  <p class="subtitle">
+    How a request moves through the app, for developers. Folder layout
+    belongs in <a href="project-structure.md">project-structure.md</a>, and
+    environments and settings in <a href="deployment.md">deployment.md</a>.
+  </p>
+  <p class="subtitle" style="margin-top: 10px; font-size: 0.95em;">
+    <strong>Implementation status.</strong> Nothing is built yet. This
+    document describes the intended shape. Parts that arrive after Phase 1
+    are marked with their phase from the
+    <a href="plans/2026-11-29-roadmap.md">roadmap</a>.
+  </p>
+</header>
+
+<section>
+  <h2>Mental model</h2>
+
+  <p class="lede">
+    The app is a hosted service for many users, designed for millions
+    (<a href="adrs/adr-001-who-uses-the-app-and-where-it-runs.md">ADR-001</a>).
+    Users sign in through Keycloak, and a React single-page app sends every
+    request, with the user's token, to an API gateway. The gateway routes it
+    to one of two services. <code>app-api</code>, in NestJS, owns app data.
+    <code>ai-service</code> owns model calls and the assistant's workflow
+    state, and reaches app data only through <code>app-api</code>'s API.
+    PostgreSQL holds all app data and keeps each user's rows apart, and
+    OpenSearch serves every search, kept up to date by Debezium and Kafka.
+    The model is Ollama by default, or a cloud provider. The same images run
+    in Docker Compose locally and on Kubernetes in production, and only
+    environment variables differ.
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 860 510" role="img"
+         aria-label="The browser signs in with Keycloak, then calls an API
+                     gateway, which routes to app-api and ai-service. ai-service
+                     calls app-api for tools, and app-api calls ai-service to
+                     parse meals. app-api writes to PostgreSQL and searches
+                     OpenSearch. Debezium streams PostgreSQL changes through
+                     Kafka into OpenSearch. ai-service uses S3 and SQS, calls
+                     the configured model and sends traces to Langfuse.">
+      <defs>
+        <marker id="sys-arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+                orient="auto">
+          <path class="arrowhead" d="M0 0 L10 5 L0 10 Z"/>
+        </marker>
+        <marker id="sys-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5"
+                markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+                orient="auto">
+          <path class="arrowhead accent" d="M0 0 L10 5 L0 10 Z"/>
+        </marker>
+      </defs>
+
+      <rect class="node" x="8" y="180" width="110" height="40" rx="5"/>
+      <text class="node-label" x="63" y="204">React SPA</text>
+
+      <rect class="node" x="150" y="180" width="100" height="40" rx="5"/>
+      <text class="node-label" x="200" y="204">API gateway</text>
+
+      <rect class="node" x="300" y="110" width="180" height="40" rx="5"/>
+      <text class="node-label mono" x="390" y="134">app-api</text>
+
+      <rect class="node" x="300" y="250" width="180" height="40" rx="5"/>
+      <text class="node-label mono" x="390" y="274">ai-service</text>
+
+      <rect class="node" x="560" y="40" width="290" height="40" rx="5"/>
+      <text class="node-label" x="705" y="64">PostgreSQL</text>
+
+      <rect class="node" x="560" y="115" width="290" height="40" rx="5"/>
+      <text class="node-label" x="705" y="139">Debezium · Kafka</text>
+
+      <rect class="node" x="560" y="190" width="290" height="40" rx="5"/>
+      <text class="node-label" x="705" y="214">OpenSearch</text>
+
+      <rect class="node" x="560" y="265" width="290" height="40" rx="5"/>
+      <text class="node-label" x="705" y="289">S3 · SQS (AWS Emulator locally)</text>
+
+      <rect class="node" x="560" y="340" width="290" height="40" rx="5"/>
+      <text class="node-label" x="705" y="364">Model · Ollama, Anthropic or OpenAI</text>
+
+      <rect class="node" x="8" y="300" width="242" height="40" rx="5"/>
+      <text class="node-label" x="129" y="324">Keycloak · sign-in</text>
+
+      <rect class="node" x="560" y="415" width="290" height="40" rx="5"/>
+      <text class="node-label" x="705" y="439">Langfuse</text>
+
+      <line class="edge" x1="118" y1="200" x2="150" y2="200"
+            marker-end="url(#sys-arrow)"/>
+
+      <line class="edge" x1="63" y1="220" x2="63" y2="300"
+            marker-end="url(#sys-arrow)"/>
+      <text class="edge-label start" x="71" y="264">sign in</text>
+
+      <path class="edge" d="M250 192 H275 V130 H300" marker-end="url(#sys-arrow)"/>
+      <text class="edge-label end" x="269" y="160">/api</text>
+
+      <path class="edge" d="M250 208 H275 V270 H300" marker-end="url(#sys-arrow)"/>
+      <text class="edge-label end" x="269" y="248">/ai</text>
+
+      <line class="edge" x1="360" y1="150" x2="360" y2="250"
+            marker-end="url(#sys-arrow)"/>
+      <text class="edge-label end" x="352" y="204">parse</text>
+
+      <line class="edge accent" x1="420" y1="250" x2="420" y2="150"
+            marker-end="url(#sys-arrow-accent)"/>
+      <text class="edge-label start" x="428" y="204">tools</text>
+
+      <path class="edge" d="M480 120 H520 V60 H560" marker-end="url(#sys-arrow)"/>
+      <text class="edge-label end" x="514" y="95">writes</text>
+
+      <path class="edge" d="M480 140 H530 V210 H560" marker-end="url(#sys-arrow)"/>
+      <text class="edge-label end" x="524" y="185">search</text>
+
+      <line class="edge" x1="705" y1="80" x2="705" y2="115"
+            marker-end="url(#sys-arrow)"/>
+      <text class="edge-label start" x="715" y="101">change stream</text>
+
+      <line class="edge" x1="705" y1="155" x2="705" y2="190"
+            marker-end="url(#sys-arrow)"/>
+      <text class="edge-label start" x="715" y="176">sink connector</text>
+
+      <line class="edge" x1="480" y1="280" x2="560" y2="280"
+            marker-end="url(#sys-arrow)"/>
+
+      <path class="edge" d="M440 290 V360 H560" marker-end="url(#sys-arrow)"/>
+
+      <path class="edge" d="M400 290 V435 H560" marker-end="url(#sys-arrow)"/>
+      <text class="edge-label" x="520" y="427">traces</text>
+
+      <line class="rule" x1="8" y1="478" x2="852" y2="478"/>
+      <text class="caption" x="63" y="500">browser, sign-in</text>
+      <text class="caption" x="200" y="500">gateway</text>
+      <text class="caption" x="390" y="500">two services</text>
+      <text class="caption" x="705" y="500">infrastructure</text>
+    </svg>
+    <figcaption>
+      <code>ai-service</code> holds no connection to the app database. Every
+      action it takes in the app is a <code>tools</code> call to the same
+      <code>app-api</code> endpoints the screens use. Both services check the
+      user's Keycloak token on every request, which the drawing leaves out,
+      along with the Open Food Facts import.
+    </figcaption>
+  </figure>
+
+  <h3>Parts</h3>
+  <p>
+    <strong>Browser.</strong> A React and TypeScript single-page app,
+    mobile-first, with five screens: Today, Plan, Progress, Profile and the
+    Trainer panel. It holds no business rules, and sends every request to the
+    gateway with the user's access token.
+  </p>
+  <p>
+    <strong>Sign-in.</strong> Keycloak handles sign-up, sign-in and password
+    reset over OpenID Connect, and issues the tokens both services check
+    (<a href="adrs/adr-003-how-users-sign-in.md">ADR-003</a>).
+  </p>
+  <p>
+    <strong>Gateway.</strong> The single entry point. It routes
+    <code>/api/*</code> to <code>app-api</code> and <code>/ai/*</code> to
+    <code>ai-service</code>, and rate limits each user.
+  </p>
+  <p>
+    <strong>Services.</strong> <code>app-api</code> applies the rules, writes
+    to PostgreSQL and queries OpenSearch. <code>ai-service</code> runs the
+    meal parser and the assistant, calls the model, and makes every change
+    to app data through <code>app-api</code>.
+  </p>
+  <p>
+    <strong>Infrastructure.</strong> PostgreSQL stores everything the
+    app saves. Debezium publishes each change to Kafka, and a sink connector writes it
+    into OpenSearch. S3 and SQS come from AWS Emulator locally and AWS in
+    production. The model is Ollama or a cloud provider, and Langfuse stores
+    traces and eval results. Locally, Docker Compose starts everything except
+    Ollama. In production, Kubernetes runs the same images.
+  </p>
+</section>
+
+<section>
+  <h2>Architectural constraints</h2>
+
+  <div class="callout">
+    <strong>A user only ever reaches their own data.</strong>
+    Every user-owned row carries a <code>user_id</code> taken from the
+    signed-in user's token. <code>app-api</code> filters on it, and PostgreSQL
+    row-level security enforces it, so a query that forgets the filter returns
+    nothing rather than another user's rows (NFR-15,
+    <a href="adrs/adr-002-how-user-data-is-kept-apart.md">ADR-002</a>). When
+    one service calls the other, it forwards the user's own token. There is no
+    service token that can reach every user's data.
+  </div>
+
+  <div class="callout">
+    <strong>Only environment variables change between environments.</strong>
+    Each service builds one image that runs unchanged in Docker Compose and on
+    Kubernetes. The model provider, every URL and every secret come from
+    environment variables, and no code checks which environment it is in
+    (NFR-14,
+    <a href="adrs/adr-005-how-settings-differ-between-environments.md">ADR-005</a>).
+    The full list is in <a href="deployment.md">deployment.md</a>.
+  </div>
+
+  <div class="callout">
+    <strong>User data stays in our infrastructure.</strong>
+    Food search terms and traces never leave it. User text goes to a
+    third-party model only when a cloud provider is configured, and then only
+    what the request needs (NFR-3).
+  </div>
+
+  <div class="callout">
+    <strong>The model never produces a number the user sees.</strong>
+    Nutrition values and targets are calculated in <code>app-api</code> from
+    the food database and formulas (NFR-1). The model's job ends once it has
+    read the meal text.
+  </div>
+
+  <div class="callout">
+    <strong>The assistant cannot write without a yes.</strong>
+    Every write tool pauses the workflow with LangGraph's
+    <code>interrupt</code> until the user confirms, and the check runs in
+    code, not in the prompt. An automated test fails if any write tool can
+    run without pausing. <code>ai-service</code> has no database access to
+    app data, so a write can only happen through an <code>app-api</code>
+    call made after the pause.
+  </div>
+
+  <div class="callout">
+    <strong>PostgreSQL is the source of truth.</strong>
+    <code>app-api</code> writes only to Postgres. OpenSearch receives changes
+    through the Debezium and Kafka pipeline, never from a service directly,
+    so the two cannot drift through a failed second write. A search sees a
+    new record a moment after it is saved, and the indexes can be rebuilt
+    from Postgres at any time.
+  </div>
+
+  <div class="callout">
+    <strong>Every AI feature has a manual path.</strong>
+    If <code>ai-service</code> is unreachable, slow or returns invalid
+    output, <code>app-api</code> gives the user a clear message and data
+    can still be entered by hand (NFR-6). For meal logging the manual path is
+    search and pick (FR-52), which never calls <code>ai-service</code>.
+  </div>
+</section>
+
+<section>
+  <h2>Frontend</h2>
+
+  <div class="layer-header">
+    <span class="layer-badge frontend">Frontend</span>
+    <span class="layer-title">React SPA</span>
+  </div>
+  <p class="layer-role">
+    Renders screens and sends requests to the gateway. Business rules live
+    in the services.
+  </p>
+
+  <div class="group">
+    <div class="group-header">
+      <span class="group-title">Talking to the backend</span>
+      <span class="group-count">5 parts</span>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">runtime config</span>
+        <span class="type">/config.json</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Read before the app loads. It holds the sign-in issuer and client
+          ID, written from environment variables when the container starts,
+          so one frontend image runs in every environment. API calls go to
+          the same origin, so no API URL is needed.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">sign-in</span>
+        <span class="type">oidc-client-ts</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Signs the user in with the authorisation code flow and PKCE,
+          refreshes the access token, and adds it to every request.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">API client</span>
+        <span class="type">generated from OpenAPI</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Generated by Orval from each service's OpenAPI schema, as
+          TanStack Query hooks and Zod schemas, so frontend types always
+          match the backend.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">TanStack Query</span>
+        <span class="type">server data cache</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Caches server data and refetches it when it changes, so a meal the
+          assistant logs appears on the Today screen straight away (FR-24).
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">SSE client</span>
+        <span class="type">fetch-based</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Reads the assistant's streamed reply from <code>ai-service</code>.
+          The browser's built-in <code>EventSource</code> only sends GET, and
+          a chat message travels in a POST body, so the client is fetch-based,
+          for example <code>@microsoft/fetch-event-source</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Gateway</h2>
+
+  <div class="layer-header">
+    <span class="layer-badge gateway">Gateway</span>
+    <span class="layer-title">API gateway</span>
+  </div>
+  <p class="layer-role">
+    One address for the browser, in front of both services.
+  </p>
+
+  <div class="group">
+    <div class="group-header">
+      <span class="group-title">Routing</span>
+      <span class="group-count">2 routes</span>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">/api/*</span>
+        <span class="type">to app-api</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Every screen request: profile, targets, meals, food search,
+          training and progress.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">/ai/*</span>
+        <span class="type">to ai-service</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Chat messages, confirmation answers and the streamed replies. The
+          gateway passes SSE streams through without buffering them.
+        </p>
+        <p>
+          Both routes are rate limited per user, keyed on the token's subject
+          (NFR-17). The gateway is Apache APISIX, run from a config file in
+          Docker Compose and as an ingress controller on Kubernetes.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>app-api</h2>
+
+  <div class="layer-header">
+    <span class="layer-badge backend">Service</span>
+    <span class="layer-title">app-api · TypeScript, NestJS</span>
+  </div>
+  <p class="layer-role">
+    Owns app data. The only service that writes to PostgreSQL or queries the
+    food index.
+  </p>
+
+  <div class="group">
+    <div class="group-header">
+      <span class="group-title">Request handling</span>
+      <span class="group-count">3 parts</span>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">routes</span>
+        <span class="type">REST</span>
+      </div>
+      <div class="annotation">
+        <p>
+          REST endpoints for the screens. Every request needs a valid user
+          token. <code>ai-service</code>'s tools call the same endpoints with
+          the user's own token, so an action taken through chat follows the
+          same rules, and reaches the same data, as the same action taken in
+          the UI.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">services</span>
+        <span class="type">rules and data access</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Hold the rules: input validation, the calorie floor at BMR (NFR-2)
+          and target calculation. Each transaction sets the current user, so
+          row-level security applies to every query. Meal logging calls
+          <code>ai-service</code> to parse plain-English text, with a timeout,
+          and falls back to search and pick when the call fails.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">search</span>
+        <span class="type">OpenSearch queries</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Food search queries OpenSearch across imported foods and the
+          user's own custom foods, favouring products sold in the user's
+          country (FR-10). Every query filters custom foods by
+          <code>user_id</code>. Each kind of search sits behind
+          one service function, so callers do not depend on the query
+          details.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>ai-service</h2>
+
+  <div class="layer-header">
+    <span class="layer-badge ai">Service</span>
+    <span class="layer-title">ai-service · Python, FastAPI, LangChain, LangGraph</span>
+  </div>
+  <p class="layer-role">
+    Every model call lives here. It reaches app data only through
+    <code>app-api</code>.
+  </p>
+
+  <div class="group">
+    <div class="group-header">
+      <span class="group-title">Features</span>
+      <span class="group-count">3 parts</span>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">meal parser</span>
+        <span class="type">Phase 1 · structured output</span>
+      </div>
+      <div class="annotation">
+        <p>
+          One model call turns plain-English text into food names and
+          amounts, checked against a schema. It returns no nutrition values.
+          A single call keeps meal logging inside the 10-second limit
+          (NFR-8), even on a self-hosted model, and makes it easy to evaluate.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">assistant</span>
+        <span class="type">Phase 3 · LangGraph agent</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Answers from the user's data and reference documents, and acts in
+          the app through tools. Tools are split into a read-only list and a
+          write list, and every tool is a call to an <code>app-api</code>
+          endpoint. Every write tool pauses for confirmation.
+        </p>
+        <p>
+          Paused workflows and chat history are stored in a Postgres schema
+          that only <code>ai-service</code> uses. Each belongs to a user, and a
+          paused workflow can only be resumed by the user who started it.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">retrieval</span>
+        <span class="type">Phase 3 · vector search</span>
+      </div>
+      <div class="annotation">
+        <p>
+          The reference documents, chosen by the team and shared by every
+          user, are stored in S3. An import job, run by hand, splits them into
+          chunks, embeds them and indexes them in OpenSearch. Rerunning it replaces each document's chunks. The
+          assistant retrieves matching chunks and answers from them (FR-23).
+          The embedding model is not chosen yet.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-header">
+      <span class="group-title">Cross-cutting</span>
+      <span class="group-count">2 parts</span>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">model provider</span>
+        <span class="type">configuration</span>
+      </div>
+      <div class="annotation">
+        <p>
+          The chat and embedding models are each built from environment
+          variables: provider (Ollama, Anthropic or OpenAI), model name, base
+          URL and API key. Ollama is the default and needs no key. Switching
+          provider needs no code changes (NFR-5), but the eval suites must
+          pass for the new model before it reaches production
+          (<a href="adrs/adr-004-how-the-ai-model-provider-is-chosen.md">ADR-004</a>).
+        </p>
+        <p>
+          Token use is counted per user. A user who reaches the daily cap gets
+          a clear message and can still log by hand (NFR-17).
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">tracing</span>
+        <span class="type">Langfuse · OpenTelemetry</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Every AI request is traced in Langfuse with its user, input, output,
+          tool calls, errors, token use and response time (NFR-10). All
+          services also send OpenTelemetry traces, metrics and logs, which land
+          in Tempo, Prometheus and Loki and are viewed in Grafana. Eval suites run against
+          the same Langfuse instance (NFR-9). Requests that cross the gateway
+          and both services carry an OpenTelemetry trace context.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Infrastructure</h2>
+
+  <div class="layer-header">
+    <span class="layer-badge data">Infra</span>
+    <span class="layer-title">backing services</span>
+  </div>
+  <p class="layer-role">
+    Run as containers in Docker Compose locally. The services reach each one
+    by a URL from configuration, so in production it can run in the cluster
+    or as a managed service with no code changes.
+  </p>
+
+  <div class="group">
+    <div class="group-header">
+      <span class="group-title">Storage and search</span>
+      <span class="group-count">3 services</span>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">PostgreSQL</span>
+        <span class="type">container · RDS on AWS</span>
+      </div>
+      <div class="annotation">
+        <p>
+          App data, the imported food data, and <code>ai-service</code>'s
+          schema. Every user-owned table has row-level security. Each service
+          connects as its own role, which cannot bypass it. The food import
+          keeps products sold in the countries set in configuration.
+          Each logged meal stores its own copy of its nutrition values, so
+          refreshing food data never changes past logs. Logical replication
+          is enabled so Debezium can read changes.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">Debezium · Kafka</span>
+        <span class="type">containers · MSK and MSK Connect on AWS</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Debezium runs as a Kafka Connect source connector. It reads
+          Postgres's write-ahead log and publishes each change to a Kafka
+          topic per table. An OpenSearch sink connector consumes the topics
+          and updates the indexes. Kafka runs in KRaft mode, without
+          ZooKeeper.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">OpenSearch</span>
+        <span class="type">container · OpenSearch Service on AWS</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Holds the food index and, from Phase 3, the reference document
+          index with its vectors. Only the sink connector and the document
+          import write to it. User-owned documents, such as custom foods,
+          carry <code>user_id</code>, and a deleted account's documents are
+          removed through the same change stream.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-header">
+      <span class="group-title">AWS services and provisioning</span>
+      <span class="group-count">2 parts</span>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">AWS Emulator</span>
+        <span class="type">container · local only</span>
+      </div>
+      <div class="annotation">
+        <p>
+          AWS's open-source emulator. It stands in locally for S3 (reference
+          documents) and SQS (the meal plan job queue from Phase 5). The AWS
+          SDK's endpoint URL points at it locally and is unset in production,
+          so the same code talks to AWS
+          (<a href="adrs/adr-007-how-aws-services-are-emulated-locally.md">ADR-007</a>).
+          It keeps resources in memory, so local start-up creates the bucket
+          and queue each time. Services read secrets from environment
+          variables, not from a secrets store.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">Terraform</span>
+        <span class="type">infrastructure as code</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Creates the S3 and SQS resources and their access policies in
+          AWS. Whether the same code can also create them in AWS Emulator is
+          checked in Phase 3, when S3 is first needed.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-header">
+      <span class="group-title">Sign-in and AI runtime</span>
+      <span class="group-count">3 services</span>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">Keycloak</span>
+        <span class="type">container · OpenID Connect</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Holds user accounts and passwords, and issues the tokens both
+          services check. Operators manage accounts in its admin console. A
+          managed provider such as Cognito can replace it by changing the
+          issuer URL.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">Ollama</span>
+        <span class="type">host locally · vLLM in production</span>
+      </div>
+      <div class="annotation">
+        <p>
+          The local model runtime. On macOS it runs on the host, because
+          inside Docker it cannot use the GPU. In production, vLLM serves the
+          model on GPU nodes, reached through its OpenAI-compatible API, unless
+          a cloud provider is configured instead
+          (<a href="adrs/adr-006-how-self-hosted-models-are-served-in-production.md">ADR-006</a>).
+          The production model is not chosen yet.
+        </p>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="def">
+        <span class="name">Langfuse</span>
+        <span class="type">container, self-hosted</span>
+      </div>
+      <div class="annotation">
+        <p>
+          Stores traces and eval results apart from the app database, so
+          trace data stays in our infrastructure. Traces hold user data, so
+          they are deleted after a retention period and when an account is
+          deleted (NFR-18).
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Request flows</h2>
+
+  <h3>Logging a meal</h3>
+  <p>
+    Two paths start differently and end at the same review screen. In search
+    and pick, the user chooses each food. In plain English,
+    <code>app-api</code> sends the text to the meal parser in
+    <code>ai-service</code>, which returns food names and amounts. Code in
+    <code>app-api</code> then searches for each one and picks the top match.
+    If an amount is vague, the user is asked for the weight before any
+    nutrition is shown (FR-29). If a food has no match, the app says so and
+    the user can build it or enter it by hand (FR-10, FR-30).
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 860 200" role="img"
+         aria-label="A search query goes straight to food search. Plain-English
+                     text goes through the meal parser first. Both reach food
+                     search, then the review screen, then save.">
+      <defs>
+        <marker id="meal-arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+                orient="auto">
+          <path class="arrowhead" d="M0 0 L10 5 L0 10 Z"/>
+        </marker>
+      </defs>
+
+      <rect class="node" x="8" y="30" width="150" height="40" rx="5"/>
+      <text class="node-label" x="83" y="54">search query</text>
+
+      <rect class="node" x="8" y="120" width="150" height="40" rx="5"/>
+      <text class="node-label" x="83" y="144">plain-English text</text>
+
+      <rect class="node" x="220" y="120" width="150" height="40" rx="5"/>
+      <text class="node-label" x="295" y="144">meal parser</text>
+
+      <rect class="node accent" x="430" y="75" width="140" height="40" rx="5"/>
+      <text class="node-label" x="500" y="99">food search</text>
+
+      <rect class="node" x="630" y="75" width="120" height="40" rx="5"/>
+      <text class="node-label" x="690" y="99">review screen</text>
+
+      <rect class="node" x="790" y="75" width="62" height="40" rx="5"/>
+      <text class="node-label" x="821" y="99">save</text>
+
+      <path class="edge" d="M158 50 H500 V75" marker-end="url(#meal-arrow)"/>
+
+      <line class="edge" x1="158" y1="140" x2="220" y2="140"
+            marker-end="url(#meal-arrow)"/>
+
+      <path class="edge" d="M370 140 H500 V115" marker-end="url(#meal-arrow)"/>
+      <text class="edge-label" x="435" y="132">names + amounts</text>
+
+      <line class="edge" x1="570" y1="95" x2="630" y2="95"
+            marker-end="url(#meal-arrow)"/>
+      <text class="edge-label" x="600" y="87">matches</text>
+
+      <line class="edge" x1="750" y1="95" x2="790" y2="95"
+            marker-end="url(#meal-arrow)"/>
+
+      <line class="rule" x1="8" y1="176" x2="852" y2="176"/>
+      <text class="caption" x="83" y="194">user input</text>
+      <text class="caption" x="295" y="194">ai-service</text>
+      <text class="caption" x="500" y="194">app-api</text>
+      <text class="caption" x="740" y="194">user checks</text>
+    </svg>
+    <figcaption>
+      The model appears on one path only, and its output is names and
+      amounts. Search, matching and nutrition are code in
+      <code>app-api</code> on both paths.
+    </figcaption>
+  </figure>
+
+  <h3>Assistant writes data (Phase 3)</h3>
+  <p>
+    The assistant reads freely. When it calls a write tool, such as logging a
+    meal, the workflow pauses and the chat shows a confirmation card with the
+    actual change, for example <em>Delete lunch, 640 kcal, 28 Nov</em>. The
+    user's answer, an ordinary POST to <code>ai-service</code>, resumes the
+    workflow. On a yes, the tool calls the same <code>app-api</code> endpoint
+    as the UI, with the user's own token. On a no, nothing is written, and the assistant carries on with
+    the answer in context.
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 860 190" role="img"
+         aria-label="A chat message reaches the assistant, which calls a write
+                     tool. The tool pauses and shows a confirmation card. The
+                     user's yes or no resumes the tool, which calls app-api
+                     only on yes.">
+      <defs>
+        <marker id="write-arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
+                orient="auto">
+          <path class="arrowhead" d="M0 0 L10 5 L0 10 Z"/>
+        </marker>
+      </defs>
+
+      <rect class="node" x="8" y="40" width="120" height="40" rx="5"/>
+      <text class="node-label" x="68" y="64">chat message</text>
+
+      <rect class="node" x="178" y="40" width="110" height="40" rx="5"/>
+      <text class="node-label" x="233" y="64">assistant</text>
+
+      <rect class="node accent" x="338" y="40" width="150" height="40" rx="5"/>
+      <text class="node-label" x="413" y="64">write tool</text>
+
+      <rect class="node" x="338" y="130" width="150" height="40" rx="5"/>
+      <text class="node-label" x="413" y="154">confirmation card</text>
+
+      <rect class="node" x="618" y="40" width="234" height="40" rx="5"/>
+      <text class="node-label" x="735" y="64">app-api (same as the UI)</text>
+
+      <line class="edge" x1="128" y1="60" x2="178" y2="60"
+            marker-end="url(#write-arrow)"/>
+      <line class="edge" x1="288" y1="60" x2="338" y2="60"
+            marker-end="url(#write-arrow)"/>
+
+      <line class="edge" x1="388" y1="80" x2="388" y2="130"
+            marker-end="url(#write-arrow)"/>
+      <text class="edge-label end" x="380" y="110">pauses</text>
+
+      <line class="edge" x1="438" y1="130" x2="438" y2="80"
+            marker-end="url(#write-arrow)"/>
+      <text class="edge-label start" x="446" y="110">yes / no</text>
+
+      <line class="edge" x1="488" y1="60" x2="618" y2="60"
+            marker-end="url(#write-arrow)"/>
+      <text class="edge-label" x="553" y="52">on yes</text>
+    </svg>
+    <figcaption>
+      The write tool cannot reach <code>app-api</code> without passing
+      through the pause. The card shows the change itself, not the model's
+      description of it.
+    </figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Design principles</h2>
+
+  <ol class="principles">
+    <li>
+      <strong>Each service owns one thing.</strong>
+      <code>app-api</code> owns app data, and <code>ai-service</code> owns
+      model calls and workflow state. Neither reads the other's tables.
+    </li>
+    <li>
+      <strong>One path to app data.</strong>
+      Screens and assistant tools call the same <code>app-api</code>
+      endpoints, so validation and the calorie floor apply the same way to
+      both.
+    </li>
+    <li>
+      <strong>The model reads text, code does the maths.</strong>
+      Model output is limited to names, amounts and replies. Every number on
+      screen comes from the food database and the formulas.
+    </li>
+    <li>
+      <strong>Search data is derived, never written directly.</strong>
+      Services write to Postgres. OpenSearch follows from the change stream
+      and can be rebuilt from Postgres.
+    </li>
+    <li>
+      <strong>An AI outage never blocks logging.</strong>
+      Calls to <code>ai-service</code> have timeouts and a manual fallback,
+      so the app stays usable when the model or the service is down.
+    </li>
+    <li>
+      <strong>Every row belongs to someone.</strong>
+      User-owned data carries a <code>user_id</code> from the token, and the
+      database enforces it. Shared data, such as foods and exercises, has no
+      owner and is read-only to users.
+    </li>
+    <li>
+      <strong>One image, any environment.</strong>
+      The same images run in Docker Compose and on Kubernetes. Every
+      difference, including the model provider, is an environment variable,
+      and every backing service is reached by URL.
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2>Summary</h2>
+
+  <table class="summary-table">
+    <thead>
+      <tr><th>Area</th><th>Choice</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Users</td><td>Hosted for individual consumers (B2C), designed for millions</td></tr>
+      <tr><td>Sign-in</td><td>Keycloak over OpenID Connect. Services forward the user's own token</td></tr>
+      <tr><td>User separation</td><td>Shared schema, <code>user_id</code> on every user-owned row, PostgreSQL row-level security</td></tr>
+      <tr><td>Backend shape</td><td>Two services in one repository: <code>app-api</code> in TypeScript with NestJS, and <code>ai-service</code> in Python with FastAPI</td></tr>
+      <tr><td>Entry point</td><td>API gateway routing <code>/api/*</code> and <code>/ai/*</code>, with per-user rate limits</td></tr>
+      <tr><td>Streaming</td><td>SSE for assistant replies</td></tr>
+      <tr><td>Meal logging</td><td>Search and pick, plus plain English through one model call (FR-6, FR-52)</td></tr>
+      <tr><td>Assistant writes</td><td>LangGraph <code>interrupt</code> pauses the workflow until the user confirms</td></tr>
+      <tr><td>Food data</td><td>Open Food Facts copy for configured countries, imported into Postgres</td></tr>
+      <tr><td>Search</td><td>OpenSearch for foods and reference documents</td></tr>
+      <tr><td>Keeping search up to date</td><td>Debezium reads Postgres changes, Kafka carries them, a sink connector writes OpenSearch</td></tr>
+      <tr><td>AWS services</td><td>S3 and SQS. AWS Emulator locally, AWS in production</td></tr>
+      <tr><td>Infrastructure as code</td><td>Terraform</td></tr>
+      <tr><td>Model</td><td>Ollama locally, vLLM in production, or Anthropic or OpenAI, chosen by environment variables</td></tr>
+      <tr><td>Gateway</td><td>Apache APISIX</td></tr>
+      <tr><td>Observability</td><td>OpenTelemetry into Prometheus, Tempo and Loki, viewed in Grafana. Langfuse for AI traces</td></tr>
+      <tr><td>Configuration</td><td>One image per service. Only environment variables differ between environments</td></tr>
+      <tr><td>Runtime</td><td>Docker Compose locally, Kubernetes in production</td></tr>
+    </tbody>
+  </table>
+
+  <ul class="open-questions">
+    <li>
+      <strong>Production model and provider.</strong>
+      Not chosen. A self-hosted model on vLLM needs enough GPU capacity to meet the
+      10-second limit for meal logging (NFR-8) at scale. A cloud provider
+      trades that for a cost per token and sending user text to a third
+      party (NFR-3). To be settled with the Kubernetes project.
+    </li>
+    <li>
+      <strong>Background job credentials.</strong>
+      Meal plan jobs (Phase 5) run with no user token. How they are
+      authorised to save a plan for one user is a Phase 5 spec decision.
+    </li>
+    <li>
+      <strong>Embedding model.</strong>
+      The model that embeds reference documents for vector search is a
+      Phase 3 decision.
+    </li>
+  </ul>
+</section>
+
+</body>
+</html>
