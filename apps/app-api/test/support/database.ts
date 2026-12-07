@@ -17,6 +17,7 @@ const POSTGRES_ALIAS = 'postgres';
 const APP_OWNER_PASSWORD = 'test-app-owner-password';
 const APP_API_PASSWORD = 'test-app-api-password';
 const PGBOUNCER_PORT = 6432;
+const PGBOUNCER_IMAGE = 'edoburu/pgbouncer:v1.26.1-p0';
 const ROLES_SCRIPT = fileURLToPath(
   new URL(
     '../../../../infra/postgres/init/01-create-roles.sh',
@@ -92,7 +93,7 @@ function startPgBouncer(
   network: StartedNetwork,
   poolSize: number,
 ): Promise<StartedTestContainer> {
-  return new GenericContainer('edoburu/pgbouncer')
+  return new GenericContainer(PGBOUNCER_IMAGE)
     .withNetwork(network)
     .withEnvironment({
       DB_HOST: POSTGRES_ALIAS,

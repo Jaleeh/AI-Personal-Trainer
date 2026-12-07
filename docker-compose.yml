@@ -8,7 +8,7 @@ services:
       APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD}
       APP_API_PASSWORD: ${APP_API_PASSWORD}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -19,7 +19,7 @@ services:
       retries: 10
 
   pgbouncer:
-    image: edoburu/pgbouncer
+    image: edoburu/pgbouncer:v1.26.1-p0
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
@@ -29,8 +29,6 @@ services:
       LISTEN_PORT: "6432"
       POOL_MODE: transaction
       AUTH_TYPE: scram-sha-256
-    ports:
-      - "6432:6432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432"]
       interval: 5s
@@ -41,10 +39,10 @@ services:
         condition: service_healthy
 
   migrate:
-    build:
-      context: .
-      dockerfile: apps/app-api/Dockerfile
-    image: app-api
+    image: trainer/app-api:local
+    # Built by the app-api service, never pulled.
+    pull_policy: never
+    # The runtime image has no pnpm, so this calls Prisma directly instead of `pnpm migrate`.
     command: ["node_modules/.bin/prisma", "migrate", "deploy"]
     environment:
       DATABASE_DIRECT_URL: ${DATABASE_DIRECT_URL}
@@ -57,7 +55,7 @@ services:
     build:
       context: .
       dockerfile: apps/app-api/Dockerfile
-    image: app-api
+    image: trainer/app-api:local
     environment:
       DATABASE_URL: ${DATABASE_URL}
       OIDC_ISSUER_URL: ${OIDC_ISSUER_URL}
@@ -72,8 +70,6 @@ services:
         read_only: true
         volume:
           subpath: ca
-    ports:
-      - "8000:8000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health/live').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 5s
@@ -117,7 +113,7 @@ services:
       - keycloak-certs:/certs:ro
       - ./infra/keycloak/trainer-realm.json:/opt/keycloak/data/import/trainer-realm.json:ro
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
       interval: 5s
@@ -132,14 +128,13 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34.1
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:8025:8025"
 
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    image: web
+    image: trainer/web:local
     environment:
       OIDC_ISSUER_URL: ${OIDC_ISSUER_URL}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
@@ -152,7 +147,7 @@ services:
       - ./infra/apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
       - ./infra/apisix/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
     ports:
-      - "9080:9080"
+      - "127.0.0.1:9080:9080"
     depends_on:
       app-api:
         condition: service_healthy
