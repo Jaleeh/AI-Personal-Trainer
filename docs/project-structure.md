@@ -47,13 +47,18 @@ These apply in every app.
 apps/app-api/
   Dockerfile
   package.json
+  eslint.config.mjs       Lint rules, including the purity rule for `rules` files
+  vitest.config.ts        Unit tests: `src/**/*.spec.ts`
+  vitest.integration.config.ts  Integration tests: `test/**/*.test.ts`
   openapi.json            Generated from the code, committed, read by Orval
   prisma/
     schema.prisma         Tables and row-level security policies
     migrations/           Prisma Migrate output, plus raw SQL for roles and grants
   src/
     main.ts
-    app.module.ts
+    app.module.ts         Loads the validated settings and the feature modules
+    feature-modules.ts    The modules that expose routes, shared with the OpenAPI generator
+    configure-app.ts      Settings every entry point shares, such as the `api` route prefix
     common/
       auth/               Checks the Keycloak token on every request
       database/           Prisma client and the transaction helper that sets the current user
@@ -72,6 +77,7 @@ apps/app-api/
     foods/
     bodyweight/
     cli/
+      write-openapi.ts    Writes or checks `openapi.json` without starting the service
       import-foods.ts     Food data import: `full` loads every product, `daily` applies the day's changes
   test/                   Integration tests against a real Postgres
 ```

@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module';
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
@@ -12,6 +13,7 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
+          paths: builtinModules,
           patterns: [
             {
               group: [
@@ -19,8 +21,11 @@ export default tseslint.config(
                 '@prisma/*',
                 'node:*',
                 '**/*.service',
+                '**/*.service.js',
                 '**/*.repository',
+                '**/*.repository.js',
                 '**/*.controller',
+                '**/*.controller.js',
               ],
             },
           ],

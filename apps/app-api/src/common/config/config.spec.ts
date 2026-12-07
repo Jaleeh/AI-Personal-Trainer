@@ -14,15 +14,6 @@ function createEnv(overrides: Env = {}): Env {
   };
 }
 
-function getParseError(env: Env): string {
-  try {
-    parseConfig(env);
-  } catch (error) {
-    return (error as Error).message;
-  }
-  return 'no error';
-}
-
 test('reads every setting from the environment', () => {
   const env = createEnv();
 
@@ -51,15 +42,15 @@ test('names a database URL that is not a URL', () => {
 test('names every invalid setting, not only the first', () => {
   const env = createEnv({ LOG_LEVEL: 'LOUD', OIDC_AUDIENCE: '' });
 
-  expect(getParseError(env)).toBe(
-    'Invalid environment variables: OIDC_AUDIENCE, LOG_LEVEL',
+  expect(() => parseConfig(env)).toThrow(
+    new Error('Invalid environment variables: OIDC_AUDIENCE, LOG_LEVEL'),
   );
 });
 
 test('keeps the rejected value out of the error message', () => {
   const env = createEnv({ DATABASE_URL: 'secret-pw not a url' });
 
-  const message = getParseError(env);
-
-  expect(message).toBe('Invalid environment variables: DATABASE_URL');
+  expect(() => parseConfig(env)).toThrow(
+    new Error('Invalid environment variables: DATABASE_URL'),
+  );
 });
