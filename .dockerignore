@@ -3,3 +3,5 @@
 .git
 .env
 apps/app-api/src/generated
+**/playwright-report
+**/test-results

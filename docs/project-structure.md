@@ -119,12 +119,16 @@ The Python package follows the same rules as `app-api`, with `router.py` in plac
 
 ```text
 apps/web/
-  Dockerfile
+  Dockerfile              Builds the app, then serves it with unprivileged nginx
+  nginx.conf              Serves index.html for unknown paths, and config.json uncached
+  docker/
+    40-write-config.sh    Writes config.json from environment variables when the container starts
   package.json
+  playwright.config.ts    End-to-end tests: `e2e/**/*.e2e.ts`, against the running stack
   orval.config.ts         Reads both services' openapi.json, and generates the client and MSW mock handlers
   .storybook/             Storybook config, with the providers and MSW mocks every story uses
   src/
-    main.tsx
+    main.tsx              Loads config.json, then starts the app inside the sign-in provider
     app/                  Router, providers, sign-in setup and runtime config
     api/                  Orval output. Generated, git-ignored, never edited by hand
     features/
@@ -138,6 +142,18 @@ apps/web/
 ```
 
 The frontend holds no business rules, so feature folders contain screens, components and hooks only. Each component's stories sit next to it, as `Component.stories.tsx`.
+
+Settings reach the browser through `/config.json`, which the container writes when it starts ([deployment](deployment.md#frontend)). Nothing environment-specific is baked into the bundle. Unit tests are `src/**/*.spec.ts`, run by Vitest.
+
+## `infra/apisix`
+
+```text
+infra/apisix/
+  config.yaml             Standalone mode: routes come from a file, with no etcd and no Admin API
+  apisix.yaml             Routes: `/api/*` to `app-api`, everything else to `web`
+```
+
+APISIX is the browser's only entry point, at `http://localhost:9080` locally. It forwards paths unchanged.
 
 ## The API contract
 

@@ -135,6 +135,30 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: web
+    environment:
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+
+  apisix:
+    image: apache/apisix:3.21.0-debian
+    environment:
+      APISIX_STAND_ALONE: "true"
+    volumes:
+      - ./infra/apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+      - ./infra/apisix/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+    ports:
+      - "9080:9080"
+    depends_on:
+      app-api:
+        condition: service_healthy
+      web:
+        condition: service_started
+
 volumes:
   postgres-data:
   keycloak-certs:

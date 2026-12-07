@@ -1,0 +1,38 @@
+/* Design tokens from docs/design/ui-style.md. Light is Aubergine, dark is Night stone. */
+:root {
+  --frame: #34293b;
+  --frame-raised: #43364b;
+  --on-frame: #eee8f1;
+  --on-frame-muted: #bbafc2;
+  --bg: #e9e8e6;
+  --surface: #f5f4f2;
+  --ink: #24212a;
+  --muted: #5a5660;
+  --track: #d6d3d0;
+  --protein: #b5653f;
+  --carbs: #6e7f45;
+  --fat: #50688a;
+
+  --font-sans: Manrope, system-ui, sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --radius-card: 28px;
+  --radius-control: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --frame: #111315;
+    --frame-raised: #1f2326;
+    --on-frame: #eceae5;
+    --on-frame-muted: #a7abb0;
+    --bg: #25292d;
+    --surface: #30353a;
+    --ink: #eceae5;
+    --muted: #a7abb0;
+    --track: #40464c;
+    --protein: #d88a63;
+    --carbs: #a9b46a;
+    --fat: #8fa3b8;
+  }
+}

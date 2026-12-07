@@ -81,4 +81,8 @@ Details are in the [roadmap](docs/plans/2026-11-29-roadmap.md).
 
 ## Getting started
 
-Setup steps will be added once Phase 1 is built.
+1. Install [Docker](https://docs.docker.com/get-docker/), and [Node.js](https://nodejs.org/) LTS with [pnpm](https://pnpm.io/installation).
+2. Copy the settings file: `cp .env.example .env`
+3. Start the stack: `docker compose up -d --build`
+4. Open the app at `http://localhost:9080`.
+5. Sign-up and password reset emails arrive in Mailpit at `http://localhost:8025`.

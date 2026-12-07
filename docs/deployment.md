@@ -108,7 +108,7 @@ To use vLLM in production, set `LLM_PROVIDER=openai` and point `LLM_BASE_URL` at
 
 ### Frontend
 
-The frontend container writes these into `/config.json` when it starts. The browser reads that file before it loads the app.
+The frontend container writes these into `/config.json` when it starts, and refuses to start if either is empty. The browser reads that file before it loads the app. The browser reaches the frontend and `app-api` through APISIX, at `http://localhost:9080` locally.
 
 | Variable | Purpose | Local value |
 |---|---|---|

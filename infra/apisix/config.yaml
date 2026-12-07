@@ -1,0 +1,5 @@
+# Standalone mode: routes come from apisix.yaml, with no etcd and no Admin API.
+deployment:
+  role: data_plane
+  role_data_plane:
+    config_provider: yaml
