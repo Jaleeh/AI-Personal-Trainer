@@ -108,7 +108,7 @@ To use vLLM in production, set `LLM_PROVIDER=openai` and point `LLM_BASE_URL` at
 
 ### Frontend
 
-The frontend container writes these into `/config.json` when it starts, and refuses to start if either is empty or the issuer isn't an http or https URL. The issuer's origin is also the only other origin the Content Security Policy lets the browser connect to. The browser reads that file before it loads the app. The browser reaches the frontend and `app-api` through APISIX, at `http://localhost:9080` locally.
+The frontend container writes these into `/config.json` when it starts, and refuses to start if either is empty or the issuer isn't an http or https URL. The issuer's origin is also the only other origin the Content Security Policy lets the browser connect to. The browser reads that file before it loads the app.
 
 | Variable | Purpose | Local value |
 |---|---|---|
@@ -127,12 +127,29 @@ The import is a command in the `app-api` image ([project structure](project-stru
 
 Keycloak imports the `trainer` realm from `infra/keycloak/trainer-realm.json` when it starts. Registration, email verification and password reset are on, and the email address is the username. With email verification on, the registration form has no password fields: the user sets a password after following the link in the verification email.
 
+The realm is for local use only: brute-force protection is off, there is no password policy, and `sslRequired` is `external`. Production realm settings come from the infrastructure project.
+
 - **Client.** `trainer-web` is a public client for the browser: authorisation code flow with PKCE (`S256`), redirect URIs `http://localhost:9080/*`, web origin `http://localhost:9080`. Direct access grants are off.
 - **Client scope.** `trainer-api` is a default scope of `trainer-web`. It adds `trainer-api` to the access token's audience and adds the consent claim.
 - **Consent.** The registration form has a required "I agree to the app processing my health data" checkbox. This is Keycloak's "Terms and conditions" step in the registration flow, with its wording set in the realm's localization texts. The form can't be submitted without it, so no account is created without consent.
 - **Consent claim.** The access token claim `health_data_consent_at` holds the account's creation time (`createdTimestamp`, milliseconds since the epoch, as a string). This is the time of consent, because self-registration is the only way an account is created. An account created by an admin or through a federated identity provider would carry the claim too, so adding either of those needs a stored consent attribute first.
 
 Keycloak serves http on port 8080 for the browser and https on port 8443 for the services' key fetches. A one-off Compose service, `certs`, creates a local certificate authority and a server certificate for `keycloak` and `localhost` in the `keycloak-certs` volume, unless they already exist, and then discards the authority's key. `app-api` mounts only the authority's certificate, which `NODE_EXTRA_CA_CERTS` points at. Tokens carry `iss` `http://localhost:8080/realms/trainer` whichever host they're fetched from, because `KC_HOSTNAME` fixes it.
+
+Keycloak keeps no data volume, so after `docker compose down` and `up` it starts from a fresh realm import, with every account and signing key gone. Postgres keeps its data in the `postgres-data` volume, so rows for the old accounts stay behind. Use `docker compose down -v` to reset both together.
+
+## Local ports
+
+Compose publishes these ports on `127.0.0.1` only, so nothing else on the network can reach them. They must be free before the stack starts.
+
+| Port | Service | Used for |
+|---|---|---|
+| 9080 | APISIX | The app. APISIX is the browser's only entry point |
+| 8080 | Keycloak | Sign-in pages, the admin console, and the admin API the end-to-end tests call |
+| 8025 | Mailpit | The inbox, and the API the end-to-end tests read emails from |
+| 5432 | Postgres | `pnpm migrate` from a checkout ([below](#what-each-service-provides-for-kubernetes)) |
+
+PgBouncer, `app-api` and Mailpit's SMTP port are reachable only inside the Compose network.
 
 ## What each service provides for Kubernetes
 

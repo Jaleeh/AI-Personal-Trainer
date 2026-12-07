@@ -81,8 +81,18 @@ Details are in the [roadmap](docs/plans/2026-11-29-roadmap.md).
 
 ## Getting started
 
-1. Install [Docker](https://docs.docker.com/get-docker/), and [Node.js](https://nodejs.org/) LTS with [pnpm](https://pnpm.io/installation).
-2. Copy the settings file: `cp .env.example .env`
-3. Start the stack: `docker compose up -d --build`
-4. Open the app at `http://localhost:9080`.
-5. Sign-up and password reset emails arrive in Mailpit at `http://localhost:8025`.
+You need [Docker](https://docs.docker.com/get-docker/) with Docker Engine 26 or later and Docker Compose 2.27 or later, because the stack mounts part of a volume with `subpath`. Ports 5432, 8025, 8080 and 9080 must be free ([local ports](docs/deployment.md#local-ports)).
+
+1. Copy the settings file: `cp .env.example .env`
+2. Start the stack: `docker compose up -d --build`
+3. Open the app at `http://localhost:9080`.
+4. Sign-up and password reset emails arrive in Mailpit at `http://localhost:8025`.
+
+### Running the tests
+
+The tests need [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/installation) 10.
+
+1. Install dependencies: `pnpm install`
+2. Unit tests: `pnpm -r test`
+3. Integration tests, which start their own Postgres and PgBouncer containers, so Docker must be running: `pnpm --filter app-api test:integration`
+4. End-to-end tests, against the running stack. Install the browser once with `pnpm --filter web exec playwright install chromium`, then run `pnpm --filter web test:e2e`.

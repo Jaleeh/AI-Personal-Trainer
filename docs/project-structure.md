@@ -53,7 +53,7 @@ apps/app-api/
   openapi.json            Generated from the code, committed, read by Orval
   prisma/
     schema.prisma         Tables
-    migrations/           Prisma Migrate output, plus raw SQL for grants and row-level security policies
+    migrations/           Prisma Migrate output, plus raw SQL for grants and row-level security
   prisma.config.ts        Where Prisma Migrate finds the schema and `DATABASE_DIRECT_URL`
   src/
     main.ts
@@ -138,7 +138,7 @@ apps/web/
       profile/
     components/           Shared UI built on React Aria
     lib/                  Shared pure helpers
-    styles/               Tailwind config and design tokens
+    styles/               Tailwind entry stylesheet, and the design tokens as the Tailwind theme
   e2e/                    Playwright tests
 ```
 
@@ -154,7 +154,7 @@ infra/apisix/
   apisix.yaml             Routes: `/api/*` to `app-api`, everything else to `web`
 ```
 
-APISIX is the browser's only entry point, at `http://localhost:9080` locally. It forwards paths unchanged.
+APISIX forwards paths unchanged. Its local port, and the other ports the stack publishes, are in [deployment](deployment.md#local-ports).
 
 ## The API contract
 
