@@ -49,7 +49,6 @@ Local only. Production roles and passwords come from the infrastructure project.
 | `OIDC_ISSUER_URL` | Issuer a token must come from. Matches the issuer the browser signs in with | `http://localhost:8080/realms/trainer` |
 | `OIDC_JWKS_URL` | Where the services fetch the issuer's public keys. Locally its host differs from the issuer's, because containers can't reach the browser's `localhost` | `https://keycloak:8443/realms/trainer/protocol/openid-connect/certs` |
 | `OIDC_AUDIENCE` | Audience a token must be issued for | `trainer-api` |
-| `NODE_EXTRA_CA_CERTS` | Local only. Certificate authority file Node trusts in addition to its built-in list, so `app-api` can fetch keys from Keycloak over https. Unset in production, where the issuer has a public certificate | `/certs/ca.crt` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | From Phase 2. Where traces and metrics are sent | `http://otel-collector:4317` |
 | `LOG_LEVEL` | Log detail | `INFO` |
 
@@ -60,6 +59,7 @@ Local only. Production roles and passwords come from the infrastructure project.
 | `AI_SERVICE_URL` | Where to send meal text for parsing | `http://ai-service:8000` |
 | `OPENSEARCH_URL` | Food search | `http://opensearch:9200` |
 | `AI_PARSE_TIMEOUT_SECONDS` | How long to wait for the meal parser before falling back to search and pick (NFR-6) | `10` |
+| `NODE_EXTRA_CA_CERTS` | Local only. Certificate authority file Node trusts in addition to its built-in list, so `app-api` can fetch keys from Keycloak over https. Unset in production, where the issuer has a public certificate | `/certs/ca.crt` |
 
 ### `ai-service`
 

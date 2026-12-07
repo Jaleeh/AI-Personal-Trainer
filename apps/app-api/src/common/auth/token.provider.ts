@@ -1,10 +1,12 @@
 import {
+  AuthenticationError,
   AuthenticationRegistry,
   JwksClient,
   JwtBearerProvider,
   type Duration,
   type JwtClaims,
 } from '@nestjs/authentication';
+import type { ExecutionContext } from '@nestjs/common';
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Config } from '../config/config.js';
@@ -12,6 +14,7 @@ import { JWKS_COOLDOWN } from './auth.constants.js';
 import type { AuthUser } from './current-user.decorator.js';
 
 const CONSENT_CLAIM = 'health_data_consent_at';
+const INVALID_TOKEN_CHALLENGE = 'Bearer realm="api", error="invalid_token"';
 
 /** Verifies bearer tokens against the issuer's key set and requires health data consent. */
 @Injectable()
@@ -28,6 +31,21 @@ export class TokenProvider extends JwtBearerProvider<AuthUser> {
       algorithms: ['RS256'],
     });
     registry.registerProvider(this);
+  }
+
+  /** Answers a refused token with a bare 401: the library's reason would tell a caller which check failed. */
+  override async authenticate(context: ExecutionContext) {
+    try {
+      return await super.authenticate(context);
+    } catch (error) {
+      if (error instanceof AuthenticationError) {
+        throw new AuthenticationError(undefined, {
+          challenge: INVALID_TOKEN_CHALLENGE,
+        });
+      }
+
+      throw error;
+    }
   }
 
   /** Returning null rejects the token, as the library requires for a token without a subject. */
