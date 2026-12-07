@@ -30,6 +30,16 @@ How the app runs locally and in production, and every setting that differs betwe
 
 Variables marked (secret) hold credentials. They come from `.env` locally and from Kubernetes Secrets in production.
 
+### Local database
+
+Local only. Production roles and passwords come from the infrastructure project. The local init script `infra/postgres/init/01-roles.sh` reads these variables.
+
+| Variable | Purpose | Local value |
+|---|---|---|
+| `POSTGRES_PASSWORD` (secret) | Password of the `postgres` superuser | `local-postgres-password` |
+| `APP_OWNER_PASSWORD` (secret) | Password of the `app_owner` role, which owns the schema and runs migrations | `local-app-owner-password` |
+| `APP_API_PASSWORD` (secret) | Password of the `app_api` role, which `app-api` uses at runtime | `local-app-api-password` |
+
 ### Both services
 
 | Variable | Purpose | Local value |
