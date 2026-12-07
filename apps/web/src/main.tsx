@@ -1,6 +1,5 @@
 import '@fontsource/manrope/latin-400.css';
 import '@fontsource/manrope/latin-700.css';
-import './styles/tokens.css';
 import './styles/app.css';
 
 import { StrictMode } from 'react';
@@ -8,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { AuthProvider } from 'react-oidc-context';
 import type { UserManagerSettings } from 'oidc-client-ts';
 import { App } from './app/App';
+import { Screen, StatusMessage } from './app/Screen';
 import { fetchRuntimeConfig, type RuntimeConfig } from './app/runtime-config';
 
 const STARTUP_ERROR_MESSAGE = "The app couldn't start. Please try again later.";
@@ -43,11 +43,9 @@ function renderStartupError(error: unknown): void {
   console.error('Start-up failed', error);
 
   root.render(
-    <main className="screen">
-      <p role="alert" className="status">
-        {STARTUP_ERROR_MESSAGE}
-      </p>
-    </main>,
+    <Screen>
+      <StatusMessage role="alert">{STARTUP_ERROR_MESSAGE}</StatusMessage>
+    </Screen>,
   );
 }
 

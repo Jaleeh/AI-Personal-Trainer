@@ -1,21 +1,23 @@
+import type { ReactNode } from 'react';
 import { useAuth } from 'react-oidc-context';
+import { Screen, StatusMessage } from './Screen';
 
 export function App() {
   const auth = useAuth();
 
   if (auth.isLoading || auth.activeNavigator) {
     return (
-      <main className="screen" aria-busy="true">
-        <p className="status">Loading…</p>
-      </main>
+      <Screen isBusy>
+        <StatusMessage>Loading…</StatusMessage>
+      </Screen>
     );
   }
 
   return (
-    <main className="screen">
-      <p className="eyebrow">PERSONAL TRAINER</p>
+    <Screen>
+      <p className="text-[13px] font-bold tracking-widest text-on-frame-muted">PERSONAL TRAINER</p>
       {auth.isAuthenticated ? <SignedIn /> : <SignedOut />}
-    </main>
+    </Screen>
   );
 }
 
@@ -24,18 +26,10 @@ function SignedOut() {
 
   return (
     <>
-      <h1 className="title">Your trainer is ready.</h1>
-      <section className="card">
-        <p className="lead">Sign in or create an account to plan meals and training.</p>
-        <button className="btn" type="button" onClick={() => void auth.signinRedirect()}>
-          Sign in
-        </button>
-      </section>
-      {auth.error && (
-        <p role="alert" className="status">
-          Sign-in failed. Please try again.
-        </p>
-      )}
+      <Greeting title="Your trainer is ready." lead="Sign in or create an account to plan meals and training.">
+        <ActionButton onClick={() => void auth.signinRedirect()}>Sign in</ActionButton>
+      </Greeting>
+      {auth.error && <StatusMessage role="alert">Sign-in failed. Please try again.</StatusMessage>}
     </>
   );
 }
@@ -46,14 +40,43 @@ function SignedIn() {
   const displayName = profile?.name ?? profile?.email ?? 'there';
 
   return (
+    <Greeting title={`Hello, ${displayName}`} lead="You are signed in.">
+      <ActionButton onClick={() => void auth.signoutRedirect()}>Sign out</ActionButton>
+    </Greeting>
+  );
+}
+
+interface GreetingProps {
+  title: string;
+  lead: string;
+  children: ReactNode;
+}
+
+function Greeting({ title, lead, children }: GreetingProps) {
+  return (
     <>
-      <h1 className="title">Hello, {displayName}</h1>
-      <section className="card">
-        <p className="lead">You are signed in.</p>
-        <button className="btn" type="button" onClick={() => void auth.signoutRedirect()}>
-          Sign out
-        </button>
+      <h1 className="mt-1 text-[28px] font-bold wrap-anywhere">{title}</h1>
+      <section className="mt-5 rounded-card bg-bg px-5 pt-6 pb-5 text-ink shadow-card">
+        <p className="leading-normal text-muted">{lead}</p>
+        {children}
       </section>
     </>
+  );
+}
+
+interface ActionButtonProps {
+  children: ReactNode;
+  onClick: () => void;
+}
+
+function ActionButton({ children, onClick }: ActionButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mt-4 flex min-h-13 w-full cursor-pointer items-center justify-center rounded-control bg-frame text-[16px] font-bold text-on-frame transition-[scale,opacity] duration-(--duration-fast) ease-out-expo hover:opacity-90 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ink active:scale-98 motion-reduce:transition-none"
+    >
+      {children}
+    </button>
   );
 }
