@@ -4,18 +4,17 @@ export function App() {
   const auth = useAuth();
 
   if (auth.isLoading || auth.activeNavigator) {
-    return <main className="screen" aria-busy="true" />;
+    return (
+      <main className="screen" aria-busy="true">
+        <p className="status">Loading…</p>
+      </main>
+    );
   }
 
   return (
     <main className="screen">
       <p className="eyebrow">PERSONAL TRAINER</p>
       {auth.isAuthenticated ? <SignedIn /> : <SignedOut />}
-      {auth.error && (
-        <p role="alert" className="auth-error">
-          Sign-in failed. Please try again.
-        </p>
-      )}
     </main>
   );
 }
@@ -32,6 +31,11 @@ function SignedOut() {
           Sign in
         </button>
       </section>
+      {auth.error && (
+        <p role="alert" className="status">
+          Sign-in failed. Please try again.
+        </p>
+      )}
     </>
   );
 }

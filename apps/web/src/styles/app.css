@@ -75,12 +75,11 @@ body {
 }
 
 .btn:focus-visible {
-  outline: 3px solid var(--frame);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
-.auth-error,
-.startup-error {
+.status {
   margin: 16px 0 0;
   color: var(--on-frame);
 }

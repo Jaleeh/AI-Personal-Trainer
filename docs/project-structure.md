@@ -121,8 +121,9 @@ The Python package follows the same rules as `app-api`, with `router.py` in plac
 apps/web/
   Dockerfile              Builds the app, then serves it with unprivileged nginx
   nginx.conf              Serves index.html for unknown paths, and config.json uncached
+  security-headers.conf   Headers on every response, including the Content Security Policy
   docker/
-    40-write-config.sh    Writes config.json from environment variables when the container starts
+    40-write-config.sh    Writes config.json and the CSP from environment variables when the container starts
   package.json
   playwright.config.ts    End-to-end tests: `e2e/**/*.e2e.ts`, against the running stack
   orval.config.ts         Reads both services' openapi.json, and generates the client and MSW mock handlers

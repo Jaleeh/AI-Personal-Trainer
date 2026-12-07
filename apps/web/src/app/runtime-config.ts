@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 const CONFIG_PATH = '/config.json';
 
+// The CSP forbids eval, so Zod must not try to compile parsers with Function().
+z.config({ jitless: true });
+
 const runtimeConfigSchema = z.object({
   oidcIssuerUrl: z.url(),
   oidcClientId: z.string().min(1),

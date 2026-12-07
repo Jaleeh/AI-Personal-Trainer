@@ -18,13 +18,19 @@ export interface EmailQuery {
 }
 
 export async function waitForEmail(query: EmailQuery): Promise<MailpitMessage> {
+  let messageId: string | undefined;
+
   await expect
-    .poll(() => findMessageId(query), { timeout: EMAIL_TIMEOUT_MS, message: `email "${query.subject}" to ${query.to}` })
+    .poll(
+      async () => {
+        messageId = await findMessageId(query);
+        return messageId;
+      },
+      { timeout: EMAIL_TIMEOUT_MS, message: `email "${query.subject}" to ${query.to}` },
+    )
     .toBeDefined();
 
-  const id = await findMessageId(query);
-
-  return fetchJson<MailpitMessage>(`${MAILPIT_API}/message/${id}`);
+  return fetchJson<MailpitMessage>(`${MAILPIT_API}/message/${messageId}`);
 }
 
 export function getActionLink(message: MailpitMessage): string {

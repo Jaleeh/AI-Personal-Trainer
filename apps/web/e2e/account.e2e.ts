@@ -78,7 +78,8 @@ test('signs out', async ({ page }) => {
 test('sends a password reset email', async ({ browser, page }) => {
   const user = createNewUser();
   await signUp(page, user);
-  const freshPage = await (await browser.newContext()).newPage();
+  const freshContext = await browser.newContext();
+  const freshPage = await freshContext.newPage();
   await freshPage.goto('/');
   await freshPage.getByRole('button', { name: 'Sign in' }).click();
   await freshPage.getByRole('link', { name: 'Forgot Password?' }).click();
@@ -88,4 +89,5 @@ test('sends a password reset email', async ({ browser, page }) => {
 
   const email = await waitForEmail({ to: user.email, subject: 'Reset password' });
   expect(getActionLink(email)).toContain('/realms/trainer/');
+  await freshContext.close();
 });
