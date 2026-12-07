@@ -3,3 +3,4 @@ dist
 .env
 apps/web/src/api
 apps/ai-service/src/ai_service/app_api_client
+*.tsbuildinfo

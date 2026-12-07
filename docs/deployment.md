@@ -45,11 +45,11 @@ Local only. Production roles and passwords come from the infrastructure project.
 | Variable | Purpose | Local value |
 |---|---|---|
 | `DATABASE_URL` (secret) | Postgres connection, through PgBouncer. Each service has its own database role | `postgresql://app_api:…@pgbouncer:6432/app`. `ai-service` uses the `postgresql+asyncpg://` scheme |
-| `DATABASE_DIRECT_URL` (secret) | Direct Postgres connection, bypassing PgBouncer. Read only by the migration job, because migrations take a session-level lock that transaction pooling doesn't keep | `postgresql://app_api:…@postgres:5432/app` |
+| `DATABASE_DIRECT_URL` (secret) | Direct Postgres connection, bypassing PgBouncer. Read only by the migration job, because migrations take a session-level lock that transaction pooling doesn't keep | `postgresql://app_owner:…@postgres:5432/app` |
 | `OIDC_ISSUER_URL` | Issuer a token must come from. Matches the issuer the browser signs in with | `http://localhost:8080/realms/trainer` |
 | `OIDC_JWKS_URL` | Where the services fetch the issuer's public keys. Locally its host differs from the issuer's, because containers can't reach the browser's `localhost` | `http://keycloak:8080/realms/trainer/protocol/openid-connect/certs` |
 | `OIDC_AUDIENCE` | Audience a token must be issued for | `trainer-api` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where traces and metrics are sent | `http://otel-collector:4317` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | From Phase 2. Where traces and metrics are sent | `http://otel-collector:4317` |
 | `LOG_LEVEL` | Log detail | `INFO` |
 
 ### `app-api`
