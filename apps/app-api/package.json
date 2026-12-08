@@ -21,6 +21,7 @@
     "openapi:check": "nest build && node dist/cli/write-openapi.js check",
     "generate": "prisma generate",
     "migrate": "prisma migrate deploy",
+    "migrate:status": "prisma migrate status",
     "postinstall": "prisma generate"
   },
   "dependencies": {
