@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 interface ScreenProps {
   children: ReactNode;
   isBusy?: boolean;
 }
 
-export function Screen({ children, isBusy }: ScreenProps) {
+export function Screen({ children, isBusy }: ScreenProps): JSX.Element {
   return (
     <main className="mx-auto max-w-120 px-7 pt-14 pb-6" aria-busy={isBusy}>
       {children}
@@ -18,7 +18,10 @@ interface StatusMessageProps {
   role?: 'alert';
 }
 
-export function StatusMessage({ children, role }: StatusMessageProps) {
+export function StatusMessage({
+  children,
+  role,
+}: StatusMessageProps): JSX.Element {
   return (
     <p role={role} className="mt-4 text-on-frame">
       {children}

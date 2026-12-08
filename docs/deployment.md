@@ -164,7 +164,7 @@ The frontend isn't a container in production. Its built files are served from S3
 | Bucket access | The bucket is private. Only CloudFront can read it, through Origin Access Control |
 | Fallback to `index.html` | A CloudFront Function serves `index.html` for paths that aren't files, so a refresh on an app route works |
 | Caching | `config.json` is `no-store` and `index.html` is `no-cache`. Hashed JS and CSS files are cached |
-| Security headers and Content Security Policy | A CloudFront response headers policy per environment, with the same headers as `apps/web/security-headers.conf` and the issuer's origin in the policy |
+| Security headers and Content Security Policy | A CloudFront response headers policy per environment, with the same headers as `apps/web/security-headers.conf`, the issuer's origin in the policy, and `Strict-Transport-Security`, because CloudFront is where HTTPS ends |
 | HTTPS certificate | An ACM certificate in `us-east-1`, which CloudFront requires |
 
 Each release:

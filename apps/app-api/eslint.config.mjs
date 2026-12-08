@@ -11,6 +11,11 @@ export default tseslint.config(
     languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } },
   },
   {
+    files: ['**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
     // Pure rules files import no framework, ORM, Node.js built-in or shell file.
     files: ['src/**/*.rules.ts'],
     rules: {

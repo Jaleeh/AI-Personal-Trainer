@@ -1,10 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type JSX, type ReactNode } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { Screen, StatusMessage } from './Screen';
 import { removeCallbackParams } from './auth-callbacks';
 import { getAuthErrorMessage } from './auth-error';
 
-export function App() {
+export function App(): JSX.Element {
   const auth = useAuth();
   const errorSource = auth.error?.source;
 
@@ -25,7 +25,9 @@ export function App() {
 
   return (
     <Screen>
-      <p className="text-eyebrow font-bold tracking-widest text-on-frame-muted">PERSONAL TRAINER</p>
+      <p className="text-eyebrow font-bold tracking-widest text-on-frame-muted">
+        PERSONAL TRAINER
+      </p>
       {auth.isAuthenticated ? <SignedIn /> : <SignedOut />}
     </Screen>
   );
@@ -37,10 +39,19 @@ function SignedOut() {
 
   return (
     <>
-      <Greeting title="Your trainer is ready." lead="Sign in or create an account to plan meals and training.">
-        <ActionButton onClick={() => void auth.signinRedirect()}>Sign in</ActionButton>
+      <Greeting
+        title="Your trainer is ready."
+        lead="Sign in or create an account to plan meals and training."
+      >
+        <ActionButton onClick={() => void auth.signinRedirect()}>
+          Sign in
+        </ActionButton>
       </Greeting>
-      {errorSource && <StatusMessage role="alert">{getAuthErrorMessage(errorSource)}</StatusMessage>}
+      {errorSource && (
+        <StatusMessage role="alert">
+          {getAuthErrorMessage(errorSource)}
+        </StatusMessage>
+      )}
     </>
   );
 }
@@ -52,7 +63,9 @@ function SignedIn() {
 
   return (
     <Greeting title={`Hello, ${displayName}`} lead="You are signed in.">
-      <ActionButton onClick={() => void auth.signoutRedirect()}>Sign out</ActionButton>
+      <ActionButton onClick={() => void auth.signoutRedirect()}>
+        Sign out
+      </ActionButton>
     </Greeting>
   );
 }

@@ -11,6 +11,11 @@ export default tseslint.config(
     // Each app has its own tsconfig; editors lint from the repo root.
     languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } },
   },
+  {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
   reactHooks.configs.flat.recommended,
   {
     files: ['src/**/*.{ts,tsx}'],

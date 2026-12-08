@@ -22,29 +22,33 @@ async function createApp(database: DatabaseHealth) {
   return configureApp(moduleRef.createNestApplication()).init();
 }
 
-test('liveness answers 200 while the process runs', async () => {
-  const app = await createApp(createUnreachableDatabase());
+async function getHealth(database: DatabaseHealth, path: string) {
+  const app = await createApp(database);
 
-  const response = await request(app.getHttpServer()).get('/health/live');
-  await app.close();
+  try {
+    return await request(app.getHttpServer()).get(path);
+  } finally {
+    await app.close();
+  }
+}
+
+test('liveness answers 200 while the process runs', async () => {
+  const response = await getHealth(createUnreachableDatabase(), '/health/live');
 
   expect(response.status).toBe(200);
 });
 
 test("readiness answers 503 when the database can't be reached", async () => {
-  const app = await createApp(createUnreachableDatabase());
-
-  const response = await request(app.getHttpServer()).get('/health/ready');
-  await app.close();
+  const response = await getHealth(
+    createUnreachableDatabase(),
+    '/health/ready',
+  );
 
   expect(response.status).toBe(503);
 });
 
 test('readiness answers 200 when the database can be reached', async () => {
-  const app = await createApp(createReachableDatabase());
-
-  const response = await request(app.getHttpServer()).get('/health/ready');
-  await app.close();
+  const response = await getHealth(createReachableDatabase(), '/health/ready');
 
   expect(response.status).toBe(200);
 });
