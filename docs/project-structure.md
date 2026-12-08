@@ -62,6 +62,7 @@ apps/app-api/
     app.module.ts         Loads the validated settings and the feature modules
     feature-modules.ts    The modules that expose routes, shared with the OpenAPI generator
     configure-app.ts      Settings every entry point shares, such as the `api` route prefix
+    api-docs.ts           Builds the OpenAPI document. Serves Swagger UI at `/api/docs` when `API_DOCS_ENABLED` is `true`
     common/
       auth/               Checks the Keycloak token on every request
       database/           Prisma client and the transaction helper that sets the current user

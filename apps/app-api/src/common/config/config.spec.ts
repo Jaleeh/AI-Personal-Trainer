@@ -24,7 +24,20 @@ test('reads every setting from the environment', () => {
       'https://keycloak:8443/realms/trainer/protocol/openid-connect/certs',
     oidcAudience: 'trainer-api',
     logLevel: 'INFO',
+    apiDocsEnabled: false,
   });
+});
+
+test('turns the API docs on when API_DOCS_ENABLED is true', () => {
+  const env = createEnv({ API_DOCS_ENABLED: 'true' });
+
+  expect(parseConfig(env).apiDocsEnabled).toBe(true);
+});
+
+test('names an API_DOCS_ENABLED that is not true or false', () => {
+  const env = createEnv({ API_DOCS_ENABLED: 'maybe' });
+
+  expect(() => parseConfig(env)).toThrow(/API_DOCS_ENABLED/);
 });
 
 test('names a missing audience', () => {
