@@ -212,11 +212,11 @@ Both paths end at the same review screen. Every number on it comes from `app-api
 - An item flagged "needs a weight" (FR-29) shows no nutrition until a weight is entered.
 - An item with no match (FR-10) says "Couldn't find this food" and offers search, enter by hand, or build from ingredients (FR-30). It is never filled in with a guess.
 - The meal can't be saved while an item needs a weight or has no food.
-- Every change calls `POST /api/meals/preview`, which returns the nutrition. The web app never calculates it.
+- Every change calls `POST /api/v1/meals/preview`, which returns the nutrition. The web app never calculates it.
 
 ### Plain English (FR-6)
 
-1. The web app sends the text and the day to `POST /api/meals/parse`.
+1. The web app sends the text and the day to `POST /api/v1/meals/parse`.
 2. `app-api` calls `ai-service`'s meal parser, forwarding the member's token, with the `AI_PARSE_TIMEOUT_SECONDS` timeout.
 3. The parser makes one model call with structured output and returns a list of items: food name, quantity and unit. It returns no nutrition. Output that fails the schema is an error.
 4. For each item, `app-api` searches for the name and takes the top result above a relevance cut-off. Below it, the item has no match.
@@ -272,7 +272,7 @@ Follows the [Today mock-up](../design/today-screen.html), without the "Next sess
 - "Details" shows grams for each macro and the five micronutrients against their targets. Sodium only shows "High" when over the maximum.
 - Below the card: the day's meals with their calories, each opening the review screen to edit or delete.
 - "Log a meal" opens a text box with "Search instead" and "Recent meals" beside it.
-- Status rules live in `app-api`, returned by `GET /api/days/{date}`.
+- Status rules live in `app-api`, returned by `GET /api/v1/days/{date}`.
 
 ## Bodyweight (FR-17)
 
