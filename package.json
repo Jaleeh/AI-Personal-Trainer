@@ -6,6 +6,8 @@
     "knip": "^6.53.0"
   },
   "scripts": {
-    "knip": "knip"
+    "knip": "knip",
+    "db:generate": "pnpm --filter app-api generate",
+    "db:status": "pnpm --filter app-api migrate:status"
   }
 }
