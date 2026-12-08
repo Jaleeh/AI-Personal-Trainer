@@ -8,6 +8,12 @@
   "scripts": {
     "knip": "knip",
     "db:generate": "pnpm --filter app-api generate",
-    "db:status": "pnpm --filter app-api migrate:status"
+    "db:status": "pnpm --filter app-api migrate:status",
+    "test:unit": "pnpm -r test",
+    "test:integration": "pnpm --filter app-api test:integration",
+    "test:e2e": "pnpm --filter web test:e2e",
+    "test:api": "pnpm --filter app-api test && pnpm test:integration",
+    "test:web": "pnpm --filter web test && pnpm test:e2e",
+    "test:all": "pnpm test:unit && pnpm test:integration && pnpm test:e2e"
   }
 }

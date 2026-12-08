@@ -93,6 +93,14 @@ You need [Docker](https://docs.docker.com/get-docker/) with Docker Engine 26 or 
 The tests need [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/installation) 10.
 
 1. Install dependencies: `pnpm install`
-2. Unit tests: `pnpm -r test`
-3. Integration tests, which start their own Postgres and PgBouncer containers, so Docker must be running: `pnpm --filter app-api test:integration`
-4. End-to-end tests, against the running stack. Install the browser once with `pnpm --filter web exec playwright install chromium`, then run `pnpm --filter web test:e2e`.
+2. Install the browser for the end-to-end tests once: `pnpm --filter web exec playwright install chromium`
+3. Run a script from the repository root:
+
+| Script | Runs | Needs |
+|---|---|---|
+| `pnpm test:unit` | Unit tests for both apps | Nothing else |
+| `pnpm test:integration` | `app-api` integration tests. They start their own Postgres and PgBouncer containers | Docker running |
+| `pnpm test:e2e` | End-to-end tests in a browser | The stack running ([Getting started](#getting-started)) |
+| `pnpm test:api` | Every `app-api` test: unit, then integration | Docker running |
+| `pnpm test:web` | Every `web` test: unit, then end-to-end | The stack running |
+| `pnpm test:all` | Every test: unit, integration, then end-to-end | The stack running |
