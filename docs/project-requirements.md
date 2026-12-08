@@ -7,7 +7,7 @@ Version: 0.3
 
 The client wants an AI-powered personal trainer application. It plans a user's meals and gym sessions, tracks their progress, and gives guidance through a built-in assistant.
 
-The app is a hosted web service for the public. It is designed for millions of users and deployed to Kubernetes ([ADR-001](adrs/adr-001-who-uses-the-app-and-where-it-runs.md)).
+The app is a hosted web service for the public. It is designed for millions of users and deployed to AWS, with the services on Kubernetes ([ADR-001](adrs/adr-001-who-uses-the-app-and-where-it-runs.md)).
 
 ## 2. Business goals
 
@@ -151,7 +151,7 @@ FR-45 and FR-47 are Must because UK GDPR gives users the right to a copy of thei
 | NFR-11 | Usability | Designed mobile-first for phone browsers, and works on desktop browsers. |
 | NFR-12 | Accessibility | Meets WCAG 2.2 AA. |
 | NFR-13 | Scalability | Designed for millions of users. Services hold no state between requests, so any number of copies can run behind the gateway. |
-| NFR-14 | Configuration | One container image per service runs in every environment. Only environment variables differ between development and production ([ADR-005](adrs/adr-005-how-settings-differ-between-environments.md)). |
+| NFR-14 | Configuration | One container image per service, and one frontend build, runs in every environment. Only environment variables differ between development and production ([ADR-005](adrs/adr-005-how-settings-differ-between-environments.md)). |
 | NFR-15 | Data separation | A user can never read or change another user's data. The database enforces this, as well as the application ([ADR-002](adrs/adr-002-how-user-data-is-kept-apart.md)). |
 | NFR-16 | Availability | 99.9% monthly availability for the API in production. Deploys cause no downtime. |
 | NFR-17 | Fair use | Requests are rate limited per user, and AI token use is capped per user per day, so one user can't exhaust shared capacity. |
@@ -165,7 +165,7 @@ FR-45 and FR-47 are Must because UK GDPR gives users the right to a copy of thei
 - Tools: open source and used in production by enterprises.
 - Nutrition data: Open Food Facts, UK products at launch. More countries can be added through configuration.
 - Exercise data: free-exercise-db, bundled with the app.
-- Deployment: containers, run with Docker Compose locally and on Kubernetes in production. The Kubernetes setup is a separate project.
+- Deployment: containers, run with Docker Compose locally and on Kubernetes in production. In production the frontend is served from S3 through CloudFront. The Kubernetes setup is a separate project.
 
 ## 7. Assumptions
 

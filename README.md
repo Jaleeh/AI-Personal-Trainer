@@ -2,7 +2,7 @@
 
 An AI personal trainer on the web. It plans your meals and gym sessions, tracks your progress, and has a built-in assistant you can chat with. Anyone can sign up, and it works in a phone or desktop browser.
 
-It is built as a production service designed for millions of users, and is deployed to Kubernetes on AWS. Locally, the whole stack runs free with Docker Compose.
+It is built as a production service designed for millions of users, and is deployed to AWS, with the services on Kubernetes. Locally, the whole stack runs free with Docker Compose.
 
 > **Not medical advice.** The app gives general nutrition and training guidance. Speak to a GP or pharmacist about medication, health conditions or symptoms.
 
@@ -46,7 +46,7 @@ The full list is in [project requirements](docs/project-requirements.md).
 | Observability | OpenTelemetry, Prometheus, Grafana, Tempo, Loki |
 | Local environment | Docker Compose, with AWS Emulator for S3 and SQS |
 | Infrastructure as code | Terraform |
-| Production | Kubernetes on AWS (set up in a separate project) |
+| Production | Kubernetes on AWS for the services (set up in a separate project), S3 and CloudFront for the frontend |
 
 See [tech stack](docs/tech-stack.md) for the reasons behind each choice.
 

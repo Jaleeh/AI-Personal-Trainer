@@ -119,7 +119,7 @@ The Python package follows the same rules as `app-api`, with `router.py` in plac
 
 ```text
 apps/web/
-  Dockerfile              Builds the app, then serves it with unprivileged nginx
+  Dockerfile              Local only. Builds the app, then serves it with unprivileged nginx
   nginx.conf              Serves index.html for unknown paths, and config.json uncached
   security-headers.conf   Headers on every response, including the Content Security Policy
   docker/
@@ -144,7 +144,7 @@ apps/web/
 
 The frontend holds no business rules, so feature folders contain screens, components and hooks only. Each component's stories sit next to it, as `Component.stories.tsx`.
 
-Settings reach the browser through `/config.json`, which the container writes when it starts ([deployment](deployment.md#frontend)). Nothing environment-specific is baked into the bundle. Unit tests are `src/**/*.spec.ts`, run by Vitest.
+Settings reach the browser through `/config.json`, which the local container writes when it starts and the deploy step writes in production ([deployment](deployment.md#frontend)). In production the build is served from S3 through CloudFront, so the nginx files only serve local runs ([deployment](deployment.md#frontend-in-production)). Nothing environment-specific is baked into the bundle. Unit tests are `src/**/*.spec.ts`, run by Vitest.
 
 ## `infra/apisix`
 

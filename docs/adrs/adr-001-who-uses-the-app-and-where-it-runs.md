@@ -44,7 +44,7 @@ Gyms or coaches hold accounts and manage their own clients.
 
 Hosted for individual consumers (B2C).
 
-The app is a hosted web service. Each user signs up and owns their own data. Production runs on Kubernetes on AWS, and local development runs the same containers with Docker Compose. How user data is kept apart is covered in [ADR-002](adr-002-how-user-data-is-kept-apart.md).
+The app is a hosted web service. Each user signs up and owns their own data. Production runs on AWS, with the services on Kubernetes and the frontend served from S3 through CloudFront. Local development runs the same builds with Docker Compose. How user data is kept apart is covered in [ADR-002](adr-002-how-user-data-is-kept-apart.md).
 
 When a choice depends on scale, pick what a product with millions of users would need, and use it only where the workload calls for it at that scale. For example, the reference document import stays a manual job, because its input is a short, shared list that does not grow with users.
 

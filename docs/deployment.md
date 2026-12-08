@@ -10,6 +10,7 @@ How the app runs locally and in production, and every setting that differs betwe
 |---|---|---|
 | Runs on | Docker Compose on a laptop | Kubernetes on AWS, set up in a separate project |
 | Images | The same images | The same images |
+| Frontend | nginx container serving the build, behind APISIX | The same build in S3, served through CloudFront ([below](#frontend-in-production)) |
 | Settings | `.env` file, copied from `.env.example` | Kubernetes ConfigMaps and Secrets |
 | Model | Ollama on the host | vLLM on GPU nodes, or a cloud provider ([ADR-006](adrs/adr-006-how-self-hosted-models-are-served-in-production.md)) |
 | Database | Postgres and PgBouncer containers | Amazon RDS for PostgreSQL, with PgBouncer in the cluster |
@@ -20,7 +21,7 @@ How the app runs locally and in production, and every setting that differs betwe
 
 ## Rules
 
-- Each service builds one image, which runs unchanged everywhere. Nothing is baked in per environment.
+- Each service builds one image, which runs unchanged everywhere. The frontend is built once, and the same files go to every environment. Nothing is baked in per environment.
 - Every setting that differs is an environment variable. Code never checks which environment it is in.
 - Services validate every setting at start-up and refuse to start if one is missing or invalid.
 - Secrets are never committed or baked into an image. Locally they live in `.env`, which is git-ignored. In production they come from Kubernetes Secrets.
@@ -108,7 +109,9 @@ To use vLLM in production, set `LLM_PROVIDER=openai` and point `LLM_BASE_URL` at
 
 ### Frontend
 
-The frontend container writes these into `/config.json` when it starts, and refuses to start if either is empty or the issuer isn't an http or https URL. The issuer's origin is also the only other origin the Content Security Policy lets the browser connect to. The browser reads that file before it loads the app.
+These become `/config.json`, which the browser reads before it loads the app. The issuer's origin is also the only other origin the Content Security Policy lets the browser connect to.
+
+Locally, the frontend container writes `/config.json` and the Content Security Policy when it starts, and refuses to start if either variable is empty or the issuer isn't an http or https URL. In production, the deploy step writes them for each environment ([below](#frontend-in-production)).
 
 | Variable | Purpose | Local value |
 |---|---|---|
@@ -150,6 +153,27 @@ Compose publishes these ports on `127.0.0.1` only, so nothing else on the networ
 | 5432 | Postgres | `pnpm migrate` from a checkout ([below](#what-each-service-provides-for-kubernetes)) |
 
 PgBouncer, `app-api` and Mailpit's SMTP port are reachable only inside the Compose network.
+
+## Frontend in production
+
+The frontend isn't a container in production. Its built files are served from S3 through CloudFront ([ADR-005](adrs/adr-005-how-settings-differ-between-environments.md)).
+
+| Need | How it's met |
+|---|---|
+| One domain for the browser | CloudFront sends `/api/*` and `/ai/*` to the gateway, and everything else to S3. No CORS is needed, and `'self'` in the Content Security Policy covers API calls |
+| Bucket access | The bucket is private. Only CloudFront can read it, through Origin Access Control |
+| Fallback to `index.html` | A CloudFront Function serves `index.html` for paths that aren't files, so a refresh on an app route works |
+| Caching | `config.json` is `no-store` and `index.html` is `no-cache`. Hashed JS and CSS files are cached |
+| Security headers and Content Security Policy | A CloudFront response headers policy per environment, with the same headers as `apps/web/security-headers.conf` and the issuer's origin in the policy |
+| HTTPS certificate | An ACM certificate in `us-east-1`, which CloudFront requires |
+
+Each release:
+
+1. CI builds `dist` once.
+2. The deploy step uploads the same `dist` to each environment's bucket.
+3. It writes that environment's `config.json` from `OIDC_ISSUER_URL` and `OIDC_CLIENT_ID`, and uploads it with `Cache-Control: no-store`.
+4. It clears CloudFront's cached copy of `index.html` and `config.json`.
+5. Playwright smoke tests run against the environment: the page loads, sign-in works, a refresh on an app route works, and the Content Security Policy header is present.
 
 ## What each service provides for Kubernetes
 

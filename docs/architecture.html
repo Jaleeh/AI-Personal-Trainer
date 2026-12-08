@@ -544,7 +544,8 @@ h4 {
     PostgreSQL holds all app data and keeps each user's rows apart, and
     OpenSearch serves every search, kept up to date by Debezium and Kafka.
     The model is Ollama by default, or a cloud provider. The same images run
-    in Docker Compose locally and on Kubernetes in production, and only
+    in Docker Compose locally and on Kubernetes in production, the frontend
+    is served from S3 through CloudFront in production, and only
     environment variables differ.
   </p>
 
@@ -666,7 +667,9 @@ h4 {
     <strong>Browser.</strong> A React and TypeScript single-page app,
     mobile-first, with five screens: Today, Plan, Progress, Profile and the
     Trainer panel. It holds no business rules, and sends every request to the
-    gateway with the user's access token.
+    gateway with the user's access token. In production its files come from
+    S3 through CloudFront, which also passes API calls on to the gateway, so
+    the browser sees one domain.
   </p>
   <p>
     <strong>Sign-in.</strong> Keycloak handles sign-up, sign-in and password
@@ -690,7 +693,8 @@ h4 {
     into OpenSearch. S3 and SQS come from AWS Emulator locally and AWS in
     production. The model is Ollama or a cloud provider, and Langfuse stores
     traces and eval results. Locally, Docker Compose starts everything except
-    Ollama. In production, Kubernetes runs the same images.
+    Ollama. In production, Kubernetes runs the same images, and S3 and
+    CloudFront serve the frontend.
   </p>
 </section>
 
@@ -711,7 +715,7 @@ h4 {
   <div class="callout">
     <strong>Only environment variables change between environments.</strong>
     Each service builds one image that runs unchanged in Docker Compose and on
-    Kubernetes. The model provider, every URL and every secret come from
+    Kubernetes, and the frontend is built once for every environment. The model provider, every URL and every secret come from
     environment variables, and no code checks which environment it is in
     (NFR-14,
     <a href="adrs/adr-005-how-settings-differ-between-environments.md">ADR-005</a>).
@@ -786,9 +790,10 @@ h4 {
       <div class="annotation">
         <p>
           Read before the app loads. It holds the sign-in issuer and client
-          ID, written from environment variables when the container starts,
-          so one frontend image runs in every environment. API calls go to
-          the same origin, so no API URL is needed.
+          ID, written from environment variables by the local container when
+          it starts, and by the deploy step in production, so one frontend
+          build runs in every environment. API calls go to the same origin,
+          so no API URL is needed.
         </p>
       </div>
     </div>
@@ -1426,8 +1431,9 @@ h4 {
       owner and is read-only to users.
     </li>
     <li>
-      <strong>One image, any environment.</strong>
-      The same images run in Docker Compose and on Kubernetes. Every
+      <strong>One build, any environment.</strong>
+      The same images run in Docker Compose and on Kubernetes, and the same
+      frontend build runs locally and from S3 and CloudFront. Every
       difference, including the model provider, is an environment variable,
       and every backing service is reached by URL.
     </li>
@@ -1458,8 +1464,8 @@ h4 {
       <tr><td>Model</td><td>Ollama locally, vLLM in production, or Anthropic or OpenAI, chosen by environment variables</td></tr>
       <tr><td>Gateway</td><td>Apache APISIX</td></tr>
       <tr><td>Observability</td><td>OpenTelemetry into Prometheus, Tempo and Loki, viewed in Grafana. Langfuse for AI traces</td></tr>
-      <tr><td>Configuration</td><td>One image per service. Only environment variables differ between environments</td></tr>
-      <tr><td>Runtime</td><td>Docker Compose locally, Kubernetes in production</td></tr>
+      <tr><td>Configuration</td><td>One image per service and one frontend build. Only environment variables differ between environments</td></tr>
+      <tr><td>Runtime</td><td>Docker Compose locally. Kubernetes for the services and S3 with CloudFront for the frontend in production</td></tr>
     </tbody>
   </table>
 
