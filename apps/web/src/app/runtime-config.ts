@@ -26,7 +26,9 @@ function parseRuntimeConfig(body: unknown): RuntimeConfig {
   const result = runtimeConfigSchema.safeParse(body);
 
   if (!result.success) {
-    const badFields = result.error.issues.map((issue) => issue.path.join('.')).join(', ');
+    const badFields = result.error.issues
+      .map((issue) => issue.path.join('.'))
+      .join(', ');
     throw new Error(`Invalid ${CONFIG_PATH}: check ${badFields}`);
   }
 

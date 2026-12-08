@@ -3,16 +3,12 @@ import {
   AuthenticationRegistry,
   JwksClient,
   JwtBearerProvider,
+  type AuthenticationResult,
   type Duration,
   type JwtClaims,
 } from '@nestjs/authentication';
 import type { ExecutionContext } from '@nestjs/common';
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Config } from '../config/config.js';
 import { JWKS_COOLDOWN } from './auth.constants.js';
@@ -41,7 +37,9 @@ export class TokenProvider extends JwtBearerProvider<AuthUser> {
   }
 
   /** Answers a refused token with a bare 401 and logs the reason, which would tell a caller which check failed. */
-  override async authenticate(context: ExecutionContext) {
+  override async authenticate(
+    context: ExecutionContext,
+  ): Promise<AuthenticationResult<AuthUser, JwtClaims> | null> {
     try {
       return await super.authenticate(context);
     } catch (error) {

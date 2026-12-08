@@ -13,7 +13,11 @@ interface NewUser {
 }
 
 function createNewUser(): NewUser {
-  return { email: `user-${randomUUID()}@example.com`, firstName: 'Alex', lastName: 'Trainee' };
+  return {
+    email: `user-${randomUUID()}@example.com`,
+    firstName: 'Alex',
+    lastName: 'Trainee',
+  };
 }
 
 async function openRegistration(page: Page): Promise<void> {
@@ -47,7 +51,9 @@ test('signs up with consent and lands in the app', async ({ page }) => {
 
   await signUp(page, user);
 
-  await expect(page.getByRole('heading', { name: 'Hello, Alex Trainee' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Hello, Alex Trainee' }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   expect(new URL(page.url()).search).toBe('');
 });
@@ -59,7 +65,9 @@ test('refuses sign-up without consent', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Register' }).click();
 
-  await expect(page.getByText('You must agree to the app processing your health data.')).toBeVisible();
+  await expect(
+    page.getByText('You must agree to the app processing your health data.'),
+  ).toBeVisible();
   expect(await fetchUsersByEmail(user.email)).toEqual([]);
 });
 
@@ -87,7 +95,10 @@ test('sends a password reset email', async ({ browser, page }) => {
 
   await freshPage.getByRole('button', { name: 'Submit' }).click();
 
-  const email = await waitForEmail({ to: user.email, subject: 'Reset password' });
+  const email = await waitForEmail({
+    to: user.email,
+    subject: 'Reset password',
+  });
   expect(getActionLink(email)).toContain('/realms/trainer/');
   await freshContext.close();
 });

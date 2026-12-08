@@ -50,6 +50,8 @@ function renderStartupError(error: unknown): void {
   );
 }
 
-function isSignoutCallback({ post_logout_redirect_uri: logoutRedirect }: UserManagerSettings): boolean {
+function isSignoutCallback({
+  post_logout_redirect_uri: logoutRedirect,
+}: UserManagerSettings): boolean {
   return isSignoutReturn(new URL(window.location.href), logoutRedirect);
 }

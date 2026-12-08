@@ -3,6 +3,7 @@ import {
   JwtBearerProvider,
   type JwtClaims,
 } from '@nestjs/authentication';
+import { ExecutionContextHost } from '@nestjs/core/internal';
 import { startIssuer, type TestIssuer } from '../support/tokens.js';
 
 class ClaimsProvider extends JwtBearerProvider<JwtClaims> {
@@ -29,13 +30,10 @@ function createProvider(jwks: string | JwksClient = issuer.jwksUrl) {
   });
 }
 
-function createContext(token: string) {
+function createContext(token: string): ExecutionContextHost {
   const request = { headers: { authorization: `Bearer ${token}` } };
 
-  return {
-    getType: () => 'http',
-    switchToHttp: () => ({ getRequest: () => request }),
-  } as never;
+  return new ExecutionContextHost([request]);
 }
 
 test('verifies a token whose issuer host differs from the key set host', async () => {

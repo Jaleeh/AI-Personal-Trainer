@@ -2,7 +2,8 @@ import { expect } from '@playwright/test';
 
 const MAILPIT_API = 'http://localhost:8025/api/v1';
 const EMAIL_TIMEOUT_MS = 15_000;
-const KEYCLOAK_ACTION_LINK = /http:\/\/localhost:8080\/\S*login-actions\/action-token\S*/;
+const KEYCLOAK_ACTION_LINK =
+  /http:\/\/localhost:8080\/\S*login-actions\/action-token\S*/;
 
 interface MailpitSearchResult {
   messages: { ID: string }[];
@@ -26,7 +27,10 @@ export async function waitForEmail(query: EmailQuery): Promise<MailpitMessage> {
         messageId = await findMessageId(query);
         return messageId;
       },
-      { timeout: EMAIL_TIMEOUT_MS, message: `email "${query.subject}" to ${query.to}` },
+      {
+        timeout: EMAIL_TIMEOUT_MS,
+        message: `email "${query.subject}" to ${query.to}`,
+      },
     )
     .toBeDefined();
 
@@ -43,9 +47,16 @@ export function getActionLink(message: MailpitMessage): string {
   return link;
 }
 
-async function findMessageId({ to, subject }: EmailQuery): Promise<string | undefined> {
-  const search = new URLSearchParams({ query: `to:"${to}" subject:"${subject}"` });
-  const result = await fetchJson<MailpitSearchResult>(`${MAILPIT_API}/search?${search}`);
+async function findMessageId({
+  to,
+  subject,
+}: EmailQuery): Promise<string | undefined> {
+  const search = new URLSearchParams({
+    query: `to:"${to}" subject:"${subject}"`,
+  });
+  const result = await fetchJson<MailpitSearchResult>(
+    `${MAILPIT_API}/search?${search}`,
+  );
 
   return result.messages[0]?.ID;
 }
