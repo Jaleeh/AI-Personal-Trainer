@@ -1,5 +1,11 @@
 {
   "name": "personal-trainer-app",
   "private": true,
-  "packageManager": "pnpm@10.30.3"
+  "packageManager": "pnpm@10.30.3",
+  "devDependencies": {
+    "knip": "^6.53.0"
+  },
+  "scripts": {
+    "knip": "knip"
+  }
 }
