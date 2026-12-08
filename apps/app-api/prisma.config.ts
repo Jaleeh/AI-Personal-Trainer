@@ -15,6 +15,7 @@ function getDirectUrl(): string {
 }
 
 export default defineConfig({
-  schema: 'prisma/schema.prisma',
+  schema: 'prisma/schema',
+  migrations: { path: 'prisma/migrations' },
   datasource: { url: getDirectUrl() },
 });
