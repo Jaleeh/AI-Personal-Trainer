@@ -75,6 +75,7 @@ Keycloak reads the SMTP settings when it imports the realm, so a change takes ef
 | `AI_SERVICE_URL` | Where to send meal text for parsing | `http://ai-service:8000` |
 | `OPENSEARCH_URL` | Food search | `http://opensearch:9200` |
 | `AI_PARSE_TIMEOUT_SECONDS` | How long to wait for the meal parser before falling back to search and pick (NFR-6) | `10` |
+| `API_DOCS_ENABLED` | `true` to serve Swagger UI at `/api/docs` and the OpenAPI document at `/api/docs-json`. Both skip the token check, so production leaves it unset, which means `false` | `true` |
 | `NODE_EXTRA_CA_CERTS` | Local only. Certificate authority file Node trusts in addition to its built-in list, so `app-api` can fetch keys from Keycloak over https. Unset in production, where the issuer has a public certificate | `/certs/ca.crt` |
 
 ### `ai-service`

@@ -9,6 +9,7 @@ const envSchema = z
     OIDC_JWKS_URL: z.url(),
     OIDC_AUDIENCE: z.string().min(1),
     LOG_LEVEL: z.enum(LOG_LEVELS),
+    API_DOCS_ENABLED: z.stringbool().default(false),
   })
   .transform((env) => ({
     databaseUrl: env.DATABASE_URL,
@@ -16,6 +17,7 @@ const envSchema = z
     oidcJwksUrl: env.OIDC_JWKS_URL,
     oidcAudience: env.OIDC_AUDIENCE,
     logLevel: env.LOG_LEVEL,
+    apiDocsEnabled: env.API_DOCS_ENABLED,
   }));
 
 export type Config = z.output<typeof envSchema>;

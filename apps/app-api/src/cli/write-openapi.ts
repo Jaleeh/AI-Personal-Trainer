@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { createOpenApiDocument } from '../api-docs.js';
 import { featureModules } from '../feature-modules.js';
 import { configureApp } from '../configure-app.js';
 
@@ -24,10 +24,7 @@ async function createOpenApiJson(): Promise<string> {
     preview: true,
     logger: false,
   });
-  const document = SwaggerModule.createDocument(
-    configureApp(app),
-    new DocumentBuilder().setTitle('Trainer app API').setVersion('1').build(),
-  );
+  const document = createOpenApiDocument(configureApp(app));
   await app.close();
 
   return `${JSON.stringify(document, null, 2)}\n`;
