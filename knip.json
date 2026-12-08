@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "apps/app-api": {
+      "entry": ["src/main.ts", "src/cli/write-openapi.ts"],
+      "ignoreDependencies": ["@types/express"]
+    }
+  }
+}

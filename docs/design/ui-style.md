@@ -35,7 +35,7 @@ Light mode uses the Aubergine palette and dark mode uses Night stone. The app fo
 | `carbs` | Carbs | `#6E7F45` | `#A9B46A` |
 | `fat` | Fat | `#50688A` | `#8FA3B8` |
 
-These are the design tokens in `apps/web/src/styles/`, set as CSS custom properties and used through Tailwind.
+These are the design tokens in `apps/web/src/styles/tokens.css`. They are the Tailwind theme, so each token is a utility such as `bg-frame` or `text-ink`, and dark mode sets the same variables to the Night stone values.
 
 ## Type
 

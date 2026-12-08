@@ -21,10 +21,10 @@ Status: Accepted
 ### Prisma
 
 - Good: one of the two most downloaded Node.js ORMs, with a long production record. Apache 2.0 licence.
-- Good: row-level security policies are declared in the Prisma schema, and Prisma Migrate generates the migrations.
+- Good: Prisma Migrate generates the migrations from the schema, and a migration can carry raw SQL.
 - Good: NestJS documents how to use it.
 - Bad: the current user is set by hand, with `set_config` inside a transaction.
-- Bad: roles, grants and forcing row-level security on table owners need raw SQL in migrations.
+- Bad: Prisma 7's schema can't declare row-level security, so enabling and forcing it, its policies and grants are raw SQL in migrations. Prisma 8 adds policies to the schema.
 
 ### MikroORM
 
@@ -48,5 +48,6 @@ Prisma, with Prisma Migrate for `app-api`'s schema.
 
 - One shared helper opens each request's transaction and sets the current user with `set_config`, scoped to the transaction. Services never set it themselves.
 - If the current user is not set, the policies match no rows, so a mistake returns nothing instead of leaking data.
-- Migrations add raw SQL for roles, grants and forcing row-level security, so the table owner can't bypass it.
+- Migrations add raw SQL for row-level security (enabling it, forcing it so the table owner can't bypass it, and its policies) and grants, because Prisma 7's schema can't declare them.
+- On Prisma 8, policies may move into the Prisma schema. Forcing row-level security and grants stay in SQL.
 - `ai-service` keeps its own schema, using SQLAlchemy and Alembic.

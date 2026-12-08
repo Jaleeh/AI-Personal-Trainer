@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  body {
+    min-height: 100vh;
+    background: var(--color-frame);
+    color: var(--color-on-frame);
+    font-family: var(--font-sans);
+    /* The screens are designed on the browser's default line height, not Tailwind's 1.5. */
+    line-height: normal;
+  }
+}

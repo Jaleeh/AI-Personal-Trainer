@@ -1,0 +1,15 @@
+routes:
+  - id: app-api
+    uri: /api/*
+    priority: 10
+    upstream:
+      type: roundrobin
+      nodes:
+        "app-api:8000": 1
+  - id: web
+    uri: /*
+    upstream:
+      type: roundrobin
+      nodes:
+        "web:8080": 1
+#END

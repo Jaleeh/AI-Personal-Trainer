@@ -1,0 +1,41 @@
+/* Design tokens from docs/design/ui-style.md. Light is Aubergine, dark is Night stone. */
+@theme {
+  /* Only the palette below, so a utility can't pick a colour outside the design. */
+  --color-*: initial;
+  --color-frame: #34293b;
+  --color-frame-raised: #43364b;
+  --color-on-frame: #eee8f1;
+  --color-on-frame-muted: #bbafc2;
+  --color-bg: #e9e8e6;
+  --color-surface: #f5f4f2;
+  --color-ink: #24212a;
+  --color-muted: #5a5660;
+  --color-track: #d6d3d0;
+  --color-protein: #b5653f;
+  --color-carbs: #6e7f45;
+  --color-fat: #50688a;
+
+  --font-sans: Manrope, system-ui, sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --radius-card: 28px;
+  --radius-control: 18px;
+  --shadow-card: 0 24px 40px -28px rgb(0 0 0 / 60%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-frame: #111315;
+    --color-frame-raised: #1f2326;
+    --color-on-frame: #eceae5;
+    --color-on-frame-muted: #a7abb0;
+    --color-bg: #25292d;
+    --color-surface: #30353a;
+    --color-ink: #eceae5;
+    --color-muted: #a7abb0;
+    --color-track: #40464c;
+    --color-protein: #d88a63;
+    --color-carbs: #a9b46a;
+    --color-fat: #8fa3b8;
+  }
+}

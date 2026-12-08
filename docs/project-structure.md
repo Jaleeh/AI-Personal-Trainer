@@ -47,13 +47,19 @@ These apply in every app.
 apps/app-api/
   Dockerfile
   package.json
+  eslint.config.mjs       Lint rules, including the purity rule for `rules` files
+  vitest.config.ts        Unit tests: `src/**/*.spec.ts`
+  vitest.integration.config.ts  Integration tests: `test/**/*.test.ts`
   openapi.json            Generated from the code, committed, read by Orval
   prisma/
-    schema.prisma         Tables and row-level security policies
-    migrations/           Prisma Migrate output, plus raw SQL for roles and grants
+    schema.prisma         Tables
+    migrations/           Prisma Migrate output, plus raw SQL for grants and row-level security
+  prisma.config.ts        Where Prisma Migrate finds the schema and `DATABASE_DIRECT_URL`
   src/
     main.ts
-    app.module.ts
+    app.module.ts         Loads the validated settings and the feature modules
+    feature-modules.ts    The modules that expose routes, shared with the OpenAPI generator
+    configure-app.ts      Settings every entry point shares, such as the `api` route prefix
     common/
       auth/               Checks the Keycloak token on every request
       database/           Prisma client and the transaction helper that sets the current user
@@ -72,6 +78,7 @@ apps/app-api/
     foods/
     bodyweight/
     cli/
+      write-openapi.ts    Writes or checks `openapi.json` without starting the service
       import-foods.ts     Food data import: `full` loads every product, `daily` applies the day's changes
   test/                   Integration tests against a real Postgres
 ```
@@ -112,12 +119,17 @@ The Python package follows the same rules as `app-api`, with `router.py` in plac
 
 ```text
 apps/web/
-  Dockerfile
+  Dockerfile              Local only. Builds the app, then serves it with unprivileged nginx
+  nginx.conf              Serves index.html for unknown paths, and config.json uncached
+  security-headers.conf   Headers on every response, including the Content Security Policy
+  docker/
+    40-write-config.sh    Writes config.json and the CSP from environment variables when the container starts
   package.json
+  playwright.config.ts    End-to-end tests: `e2e/**/*.e2e.ts`, against the running stack
   orval.config.ts         Reads both services' openapi.json, and generates the client and MSW mock handlers
   .storybook/             Storybook config, with the providers and MSW mocks every story uses
   src/
-    main.tsx
+    main.tsx              Loads config.json, then starts the app inside the sign-in provider
     app/                  Router, providers, sign-in setup and runtime config
     api/                  Orval output. Generated, git-ignored, never edited by hand
     features/
@@ -126,11 +138,23 @@ apps/web/
       profile/
     components/           Shared UI built on React Aria
     lib/                  Shared pure helpers
-    styles/               Tailwind config and design tokens
+    styles/               Tailwind entry stylesheet, and the design tokens as the Tailwind theme
   e2e/                    Playwright tests
 ```
 
 The frontend holds no business rules, so feature folders contain screens, components and hooks only. Each component's stories sit next to it, as `Component.stories.tsx`.
+
+Settings reach the browser through `/config.json`, which the local container writes when it starts and the deploy step writes in production ([deployment](deployment.md#frontend)). In production the build is served from S3 through CloudFront, so the nginx files only serve local runs ([deployment](deployment.md#frontend-in-production)). Nothing environment-specific is baked into the bundle. Unit tests are `src/**/*.spec.ts`, run by Vitest.
+
+## `infra/apisix`
+
+```text
+infra/apisix/
+  config.yaml             Standalone mode: routes come from a file, with no etcd and no Admin API
+  apisix.yaml             Routes: `/api/*` to `app-api`, everything else to `web`
+```
+
+APISIX forwards paths unchanged. Its local port, and the other ports the stack publishes, are in [deployment](deployment.md#local-ports).
 
 ## The API contract
 

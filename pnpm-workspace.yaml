@@ -1,0 +1,8 @@
+packages:
+  - apps/web
+  - apps/app-api
+
+# Prisma downloads the schema engine in its install script, which `migrate` needs.
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - prisma

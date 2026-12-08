@@ -8,7 +8,7 @@ Four rules shape every choice:
 
 - **Open source, used by enterprises.** Every tool is open source and run in production by large companies. Open-core tools whose free edition has stalled or needs an account are avoided.
 - **Scale.** When a choice depends on scale, pick what a product with millions of users would need, and use it only where the workload calls for it.
-- **One image everywhere.** Each service builds one container image that runs unchanged locally and in production. Only environment variables differ ([ADR-005](adrs/adr-005-how-settings-differ-between-environments.md)).
+- **One build everywhere.** Each service builds one container image that runs unchanged locally and in production, and the frontend is built once for every environment. Only environment variables differ ([ADR-005](adrs/adr-005-how-settings-differ-between-environments.md)).
 - **Free locally.** Docker Compose runs the whole stack on a laptop with no cloud account. Production runs on AWS, and AWS-only services are emulated locally with AWS Emulator.
 
 ## Backend
@@ -29,7 +29,7 @@ Four rules shape every choice:
 | Food data import | A command-line script in `app-api`, with `commander` for its commands | `app-api` owns the food tables, so the import reuses its settings, database code and image, and no other service writes to them. `commander` is the most widely used Node.js CLI library and has no dependencies |
 | Search | OpenSearch. Amazon OpenSearch Service in production | Widely used search engine. Covers food search and, from Phase 3, vector search over the reference documents. Amazon OpenSearch Service runs the same OpenSearch, with AWS handling the cluster |
 | Keeping search up to date | Debezium + Kafka (KRaft mode), Kafka Connect, OpenSearch sink connector. Amazon MSK and MSK Connect in production | Industry-standard change data capture. Postgres stays the source of truth, and OpenSearch is updated from its change stream |
-| Data access | `app-api`: Prisma. `ai-service`: SQLAlchemy 2.0 | Prisma is one of the most widely used Node.js ORMs and declares row-level security policies in its schema. Each transaction sets the current user, so row-level security applies to every query ([ADR-002](adrs/adr-002-how-user-data-is-kept-apart.md), [ADR-009](adrs/adr-009-how-app-api-reaches-the-database.md)). SQLAlchemy is the standard Python ORM: typed, with async support |
+| Data access | `app-api`: Prisma. `ai-service`: SQLAlchemy 2.0 | Prisma is one of the most widely used Node.js ORMs. Prisma 7's schema can't declare row-level security, so enabling and forcing it, its policies and grants are SQL in migrations. Each transaction sets the current user, so row-level security applies to every query ([ADR-002](adrs/adr-002-how-user-data-is-kept-apart.md), [ADR-009](adrs/adr-009-how-app-api-reaches-the-database.md)). SQLAlchemy is the standard Python ORM: typed, with async support |
 | Migrations | `app-api`: Prisma Migrate. `ai-service`: Alembic | Each service migrates its own schema with the standard tool for its ORM |
 | `app-api` client in `ai-service` | OpenAPI Generator, `python` generator with the `httpx` library | The most widely used OpenAPI generator in enterprises. Apache 2.0 licence. Generates an async client with Pydantic v2 models, the same model library as FastAPI and LangChain, so assistant tools use the models directly. Runs on Java, so it runs from its Docker image. openapi-python-client generates cleaner code, but its models use attrs, a second model library |
 | AWS services | S3 (reference documents) and SQS (the meal plan job queue, from Phase 5) | Reached through the AWS SDK. Locally the endpoint points at AWS Emulator, in production at AWS |
@@ -54,10 +54,11 @@ Four rules shape every choice:
 | Build tool | Vite | A single-page app with a fast dev server. All backend calls go through the API gateway on the same origin |
 | Routing | React Router | The most widely used React router |
 | Sign-in | oidc-client-ts with react-oidc-context | Certified OpenID Connect client. Handles the authorisation code flow with PKCE and token refresh |
-| Runtime config | `/config.json`, written from environment variables when the container starts | Lets one frontend image run in every environment ([ADR-005](adrs/adr-005-how-settings-differ-between-environments.md)) |
+| Hosting | S3 and CloudFront in production. An nginx container locally | CloudFront scales on its own, serves users from nearby locations, and needs no frontend pods. S3 and CloudFront can't run on a laptop, so nginx serves the same build in Docker Compose ([ADR-005](adrs/adr-005-how-settings-differ-between-environments.md), [deployment](deployment.md#frontend-in-production)) |
+| Runtime config | `/config.json`, written by the local container when it starts, and by the deploy step in production | Lets one frontend build run in every environment ([ADR-005](adrs/adr-005-how-settings-differ-between-environments.md)) |
 | Server data | TanStack Query | Caching and refetching, so screens update straight away when data changes (FR-24) |
 | API client | Orval, generating from the services' OpenAPI schemas | Frontend types always match the backend. Generates TanStack Query hooks and Zod schemas, so the OpenAPI schema is the one source of truth for request and response shapes. Language-neutral, so `ai-service` can generate a client from the same schemas |
-| Styling | Tailwind CSS | Utility-first styling with design tokens. Mobile-first by default (NFR-11). The tokens and look are in [UI style](design/ui-style.md) |
+| Styling | Tailwind CSS 4, through its Vite plugin | Utility-first styling. The design tokens are the Tailwind theme, declared in CSS, so the palette has one source. Mobile-first by default (NFR-11). The tokens and look are in [UI style](design/ui-style.md) |
 | Components | React Aria | Unstyled components with strong accessibility, which supports WCAG 2.2 AA (NFR-12) |
 | Forms | React Hook Form + Zod | Form state and client-side validation |
 | Charts | Recharts | A widely used React chart library that's easy to theme |
@@ -69,11 +70,11 @@ Four rules shape every choice:
 
 | Area | Choice | Why |
 |---|---|---|
-| Containers | One Dockerfile per service and one for the frontend | The same image runs in Docker Compose and Kubernetes |
+| Containers | One Dockerfile per service, and one for the frontend | A service's image runs unchanged in Docker Compose and Kubernetes. The frontend image runs only in Docker Compose |
 | Local environment | Docker Compose | Starts the gateway, Keycloak, both services, the frontend, Postgres, PgBouncer, OpenSearch, Kafka, Kafka Connect, Langfuse, AWS Emulator and the observability stack with one command |
-| CI | GitHub Actions | Runs linting, type checks, tests and eval suites, then builds and publishes the images |
+| CI | GitHub Actions | Runs linting, type checks, tests and eval suites, then builds and publishes the images and the frontend build |
 | Observability | OpenTelemetry, with the Collector, Prometheus, Grafana, Tempo and Loki | The open-source standard. Services send traces, metrics and logs over OpenTelemetry. The Collector routes them to Prometheus (metrics), Tempo (traces) and Loki (logs), and Grafana shows all three. Langfuse still holds AI traces |
-| Production | Kubernetes | Set up in a separate project. This repository provides the images, the list of environment variables, and health check endpoints |
+| Production | Kubernetes for the services, S3 and CloudFront for the frontend | Kubernetes is set up in a separate project. This repository provides the images, the frontend build, the list of environment variables, and health check endpoints |
 
 ## Still to decide
 
@@ -82,6 +83,7 @@ Four rules shape every choice:
 | Production model, and GPU sizing for vLLM | Before launch, with the Kubernetes project |
 | Embedding model for document search | Phase 3 |
 | Container registry (Harbor is the open-source option) | With the Kubernetes project |
+| Which project creates the frontend's S3 bucket and CloudFront distribution, and which pipeline runs the frontend deploy step | With the Kubernetes project |
 | Whether Terraform can create the local S3 and SQS resources in AWS Emulator, or a start-up script does it | Phase 3 |
 
 ## Notes
