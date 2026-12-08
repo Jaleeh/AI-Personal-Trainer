@@ -3,6 +3,7 @@ import {
   Get,
   Inject,
   ServiceUnavailableException,
+  VERSION_NEUTRAL,
 } from '@nestjs/common';
 import {
   ApiOkResponse,
@@ -15,7 +16,7 @@ import { DATABASE_HEALTH, type DatabaseHealth } from './database-health.js';
 
 @Public()
 @ApiTags('health')
-@Controller('health')
+@Controller({ path: 'health', version: VERSION_NEUTRAL })
 export class HealthController {
   constructor(
     @Inject(DATABASE_HEALTH) private readonly databaseHealth: DatabaseHealth,

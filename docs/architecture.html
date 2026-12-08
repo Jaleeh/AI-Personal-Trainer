@@ -685,7 +685,10 @@ h4 {
     <strong>Services.</strong> <code>app-api</code> applies the rules, writes
     to PostgreSQL and queries OpenSearch. <code>ai-service</code> runs the
     meal parser and the assistant, calls the model, and makes every change
-    to app data through <code>app-api</code>.
+    to app data through <code>app-api</code>. Its endpoints carry a major
+    version, <code>/api/v1/...</code>, so an old client such as a mobile app
+    keeps working after a breaking change. A new version is added only for a
+    breaking change, and health checks sit outside the version.
   </p>
   <p>
     <strong>Infrastructure.</strong> PostgreSQL stores everything the

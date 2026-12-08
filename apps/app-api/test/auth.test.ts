@@ -71,7 +71,7 @@ async function withApp<T>(
 }
 
 function requestProbe(app: INestApplication, token?: string) {
-  const probe = request(app.getHttpServer()).get('/api/probe');
+  const probe = request(app.getHttpServer()).get('/api/v1/probe');
 
   return token ? probe.auth(token, { type: 'bearer' }) : probe;
 }
