@@ -10,3 +10,8 @@ export function isSignoutReturn(url: URL, logoutRedirect: string | undefined): b
 
   return url.searchParams.has('state') && !hasSigninResponse;
 }
+
+/** Clears a sign-in or sign-out response from the URL, so a reload doesn't replay it. */
+export function removeCallbackParams(): void {
+  window.history.replaceState({}, document.title, window.location.pathname);
+}

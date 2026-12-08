@@ -1,9 +1,19 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { Screen, StatusMessage } from './Screen';
+import { removeCallbackParams } from './auth-callbacks';
+import { getAuthErrorMessage } from './auth-error';
 
 export function App() {
   const auth = useAuth();
+  const errorSource = auth.error?.source;
+
+  // The library clears the URL only after a successful return, so a failed one is cleared here.
+  useEffect(() => {
+    if (errorSource === 'signinCallback' || errorSource === 'signoutCallback') {
+      removeCallbackParams();
+    }
+  }, [errorSource]);
 
   if (auth.isLoading || auth.activeNavigator) {
     return (
@@ -15,7 +25,7 @@ export function App() {
 
   return (
     <Screen>
-      <p className="text-[13px] font-bold tracking-widest text-on-frame-muted">PERSONAL TRAINER</p>
+      <p className="text-eyebrow font-bold tracking-widest text-on-frame-muted">PERSONAL TRAINER</p>
       {auth.isAuthenticated ? <SignedIn /> : <SignedOut />}
     </Screen>
   );
@@ -23,13 +33,14 @@ export function App() {
 
 function SignedOut() {
   const auth = useAuth();
+  const errorSource = auth.error?.source;
 
   return (
     <>
       <Greeting title="Your trainer is ready." lead="Sign in or create an account to plan meals and training.">
         <ActionButton onClick={() => void auth.signinRedirect()}>Sign in</ActionButton>
       </Greeting>
-      {auth.error && <StatusMessage role="alert">Sign-in failed. Please try again.</StatusMessage>}
+      {errorSource && <StatusMessage role="alert">{getAuthErrorMessage(errorSource)}</StatusMessage>}
     </>
   );
 }
@@ -37,7 +48,7 @@ function SignedOut() {
 function SignedIn() {
   const auth = useAuth();
   const profile = auth.user?.profile;
-  const displayName = profile?.name ?? profile?.email ?? 'there';
+  const displayName = profile?.name || profile?.email || 'there';
 
   return (
     <Greeting title={`Hello, ${displayName}`} lead="You are signed in.">
@@ -55,7 +66,7 @@ interface GreetingProps {
 function Greeting({ title, lead, children }: GreetingProps) {
   return (
     <>
-      <h1 className="mt-1 text-[28px] font-bold wrap-anywhere">{title}</h1>
+      <h1 className="mt-1 text-title font-bold wrap-anywhere">{title}</h1>
       <section className="mt-5 rounded-card bg-bg px-5 pt-6 pb-5 text-ink shadow-card">
         <p className="leading-normal text-muted">{lead}</p>
         {children}
@@ -74,7 +85,7 @@ function ActionButton({ children, onClick }: ActionButtonProps) {
     <button
       type="button"
       onClick={onClick}
-      className="mt-4 flex min-h-13 w-full cursor-pointer items-center justify-center rounded-control bg-frame text-[16px] font-bold text-on-frame transition-[scale,opacity] duration-(--duration-fast) ease-out-expo hover:opacity-90 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ink active:scale-98 motion-reduce:transition-none"
+      className="mt-4 flex min-h-13 w-full cursor-pointer items-center justify-center rounded-control bg-frame text-button font-bold text-on-frame transition-[scale,opacity] duration-(--duration-fast) ease-out-expo hover:opacity-90 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ink active:scale-98 motion-reduce:transition-none"
     >
       {children}
     </button>

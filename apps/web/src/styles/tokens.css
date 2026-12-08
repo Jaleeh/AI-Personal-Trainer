@@ -16,6 +16,13 @@
   --color-fat: #50688a;
 
   --font-sans: Manrope, system-ui, sans-serif;
+
+  /* Only these sizes, for the same reason as the palette. */
+  --text-*: initial;
+  --text-eyebrow: 13px;
+  --text-button: 16px;
+  --text-title: 28px;
+
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-fast: 150ms;
   --radius-card: 28px;

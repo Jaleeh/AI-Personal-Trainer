@@ -41,6 +41,14 @@ These are the design tokens in `apps/web/src/styles/tokens.css`. They are the Ta
 
 Manrope for all text. Numbers use tabular figures so they line up.
 
+| Token | Use | Size |
+|---|---|---|
+| `eyebrow` | Small label above a title, such as the app name | 13 px |
+| `button` | Button text | 16 px |
+| `title` | Screen title | 28 px |
+
+Body text uses the browser default of 16 px. No other text sizes are available.
+
 ## Accessibility
 
 - Every text pair passes WCAG AA (4.5:1) in both modes. The lowest is `muted` on `surface` in dark mode, at 5.4:1.

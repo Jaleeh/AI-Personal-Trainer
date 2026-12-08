@@ -9,7 +9,7 @@ import type { UserManagerSettings } from 'oidc-client-ts';
 import { App } from './app/App';
 import { Screen, StatusMessage } from './app/Screen';
 import { fetchRuntimeConfig, type RuntimeConfig } from './app/runtime-config';
-import { isSignoutReturn } from './app/auth-callbacks';
+import { isSignoutReturn, removeCallbackParams } from './app/auth-callbacks';
 
 const STARTUP_ERROR_MESSAGE = "The app couldn't start. Please try again later.";
 
@@ -48,11 +48,6 @@ function renderStartupError(error: unknown): void {
       <StatusMessage role="alert">{STARTUP_ERROR_MESSAGE}</StatusMessage>
     </Screen>,
   );
-}
-
-// The code and state must leave the URL, or a reload replays a used code.
-function removeCallbackParams(): void {
-  window.history.replaceState({}, document.title, window.location.pathname);
 }
 
 function isSignoutCallback({ post_logout_redirect_uri: logoutRedirect }: UserManagerSettings): boolean {
